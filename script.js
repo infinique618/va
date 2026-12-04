@@ -609,7 +609,7 @@ async function handleSave() {
   }
 }
 
-// 초기화는 지금 고른 이름·일수·날짜와 저장하지 않은 구간만 해제합니다. 저장된 휴가 기록은 지우지 않습니다.
+// 선택해제는 지금 고른 이름·일수·날짜와 저장하지 않은 구간만 해제합니다. 저장된 휴가 기록은 지우지 않습니다.
 function handleReset() {
   if (saving) return;
   selectedPerson = "";
