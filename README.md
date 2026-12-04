@@ -35,7 +35,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 - `style.css`: 화면 스타일
 - `script.js`: 달력 렌더링, 날짜 선택, 연차 계산, Supabase 조회·저장
 - `logo.svg`: 좌상단 INFINIQUE 로고
-- `admin.html`, `admin.js`: 관리자 화면 (https://infinique618.github.io/va/admin.html)
+- `admin.html`, `admin.js`: 관리자 화면 (https://infinique.co.kr/vacation/admin.html)
 
 ## 화면 기능
 
@@ -69,4 +69,6 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 
 ## 배포
 
-`main` 브랜치에 올리면 GitHub Pages(https://infinique618.github.io/va/)에 자동 반영됩니다.
+- 주소: https://infinique.co.kr/vacation/ (관리자: https://infinique.co.kr/vacation/admin.html)
+- 저장소 `infinique618/va`의 `main` 브랜치에 올리면 GitHub Pages(https://infinique618.github.io/va/)에 반영되고, Cloudflare Worker `vacation`이 `infinique.co.kr/vacation*` 요청을 이 GitHub Pages로 연결합니다.
+- GitHub Pages 주소나 예전 주소(mindfiber.github.io/va)로 들어오면 infinique.co.kr/vacation으로 이동합니다.
