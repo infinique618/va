@@ -609,31 +609,18 @@ async function handleSave() {
   }
 }
 
-async function handleReset() {
+// 초기화는 지금 고른 이름·일수·날짜와 저장하지 않은 구간만 해제합니다. 저장된 휴가 기록은 지우지 않습니다.
+function handleReset() {
   if (saving) return;
-  if (!PEOPLE.includes(selectedPerson)) {
-    setStatus("이름을 먼저 선택해주세요. / Select your name first.", "error");
-    return;
-  }
-
-  saving = true;
-  resetButton.disabled = true;
-  saveButton.disabled = true;
-  setStatus("초기화 중입니다. / Resetting.", "loading");
-
-  try {
-    const data = await rpc("vacation_reset", { p_name: selectedPerson });
-    draftPeriods = [];
-    selectedStartDate = "";
-    selectedDuration = 1;
-    applyData(data);
-    setStatus("초기화했습니다. / Reset complete.", "success");
-  } catch (error) {
-    setStatus(error.message || "초기화 중 오류가 발생했습니다. / An error occurred while resetting.", "error");
-  } finally {
-    saving = false;
-    updateSelectionState();
-  }
+  selectedPerson = "";
+  draftPeriods = [];
+  selectedStartDate = "";
+  selectedDuration = 1;
+  renderPersonButtons();
+  syncControlState();
+  renderCalendar();
+  updateSelectionState();
+  setStatus("선택을 해제했습니다. 저장된 휴가 기록은 그대로입니다. / Selection cleared. Saved periods are unchanged.", "success");
 }
 
 function removeDraftPeriod(index) {
