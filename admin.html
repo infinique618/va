@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>휴가 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="./logo.svg" alt="INFINIQUE" width="152" height="24" />
+        <h1>휴가 관리자</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="tour-button top-link" type="button" id="lockButton" hidden>잠그기</button>
+        <a class="tour-button top-link" href="./">신청 페이지</a>
+      </div>
+    </header>
+
+    <section class="admin-card" id="setupCard" hidden>
+      <h2>관리자 비밀번호 정하기</h2>
+      <p class="admin-desc">아직 관리자 비밀번호가 없습니다. 처음 한 번만, 앞으로 쓸 비밀번호를 정해 주세요. 정한 뒤에는 관리자 화면에서만 바꿀 수 있습니다.</p>
+      <form class="admin-form" id="setupForm">
+        <label class="field">
+          <span>비밀번호 (6자 이상)</span>
+          <input class="text-input" id="setupPin" type="password" minlength="6" autocomplete="new-password" required />
+        </label>
+        <label class="field">
+          <span>비밀번호 확인</span>
+          <input class="text-input" id="setupPin2" type="password" minlength="6" autocomplete="new-password" required />
+        </label>
+        <button class="primary-button" type="submit">정하기</button>
+      </form>
+    </section>
+
+    <section class="admin-card" id="loginCard" hidden>
+      <h2>관리자 확인</h2>
+      <p class="admin-desc">관리자 비밀번호를 입력하면 인원을 추가하거나 뺄 수 있습니다.</p>
+      <form class="admin-form" id="loginForm">
+        <label class="field">
+          <span>관리자 비밀번호</span>
+          <input class="text-input" id="pinInput" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="primary-button" type="submit">확인</button>
+      </form>
+    </section>
+
+    <div id="adminArea" hidden>
+      <section class="admin-card">
+        <div class="admin-head">
+          <h2>인원 관리</h2>
+          <p class="admin-desc">재직 중인 사람만 신청 페이지에 보입니다. 뺀 사람의 휴가 기록은 지우지 않고 남겨 둡니다.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="info-table admin-table">
+            <thead>
+              <tr>
+                <th>순서</th>
+                <th>이름</th>
+                <th>색상</th>
+                <th>입사일</th>
+                <th>휴가 기록</th>
+                <th>상태</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="memberBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <h2>사람 추가</h2>
+        <form class="admin-form" id="addForm">
+          <label class="field">
+            <span>이름</span>
+            <input class="text-input" id="addName" type="text" maxlength="20" required />
+          </label>
+          <label class="field">
+            <span>색상</span>
+            <input class="color-input" id="addColor" type="color" value="#b4235a" />
+          </label>
+          <label class="field">
+            <span>입사일</span>
+            <input class="text-input" id="addHire" type="date" />
+          </label>
+          <button class="primary-button" type="submit">추가</button>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>관리자 비밀번호 변경</h2>
+        <form class="admin-form" id="pinForm">
+          <label class="field">
+            <span>새 비밀번호 (6자 이상)</span>
+            <input class="text-input" id="newPin" type="password" minlength="6" autocomplete="new-password" required />
+          </label>
+          <label class="field">
+            <span>새 비밀번호 확인</span>
+            <input class="text-input" id="newPin2" type="password" minlength="6" autocomplete="new-password" required />
+          </label>
+          <button class="primary-button" type="submit">변경</button>
+        </form>
+      </section>
+    </div>
+
+    <p id="status" class="status admin-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="./admin.js"></script>
+</body>
+</html>

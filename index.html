@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>휴가 희망일 신청</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="./logo.svg" alt="INFINIQUE" width="152" height="24" />
+        <h1>휴가 희망일 신청</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="tour-button" type="button" id="tourButton" aria-label="따라하기 / Guided tour">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l6.5 17 2.4-7.1L21 10.5z"/><path d="M14 14l5 5"/></svg>
+          <span class="tour-button-label">따라하기</span>
+        </button>
+        <button class="help-button" type="button" id="helpButton" aria-label="사용 방법 보기 / How to use" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="side">
+        <section class="controls" aria-label="휴가 신청 설정">
+          <div class="control-block">
+            <p class="control-label">이름</p>
+            <div class="chip-row" id="personButtons"></div>
+          </div>
+
+          <div class="control-block">
+            <p class="control-label">휴가 일수</p>
+            <div class="chip-row" id="durationButtons"></div>
+          </div>
+
+          <div class="selection-bar">
+            <p id="selectionSummary">이름을 선택한 뒤 달력 날짜를 누르세요.</p>
+            <button id="resetButton" type="button" disabled>초기화</button>
+            <button id="saveButton" type="button" disabled>저장</button>
+          </div>
+
+          <div class="draft-list" id="draftList" aria-label="선택한 휴가 구간"></div>
+        </section>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </aside>
+
+      <section class="calendar-panel" aria-label="휴가 달력">
+        <div class="calendar-head">
+          <button class="month-button" type="button" id="prevMonth" aria-label="이전 달">‹</button>
+          <h2 id="monthTitle"></h2>
+          <button class="month-button" type="button" id="nextMonth" aria-label="다음 달">›</button>
+        </div>
+
+        <div class="legend" id="legend" aria-label="직원별 색상"></div>
+
+        <div class="calendar-grid weekdays" aria-hidden="true">
+          <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+        </div>
+        <div class="calendar-grid calendar" id="calendar"></div>
+      </section>
+    </div>
+
+    <details class="info-panel" id="balancePanel">
+      <summary class="panel-head">
+        <div class="panel-title"><h2 id="balanceTitle">직원별 연차 현황</h2><span class="panel-sub">Leave balance by employee</span></div>
+        <svg class="panel-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="panel-body">
+      <div class="table-scroll">
+        <table class="info-table balance-table">
+          <thead>
+            <tr>
+              <th>이름<span class="en-line">Name</span></th>
+              <th>입사일<span class="en-line">Hire date</span></th>
+              <th>근속<span class="en-line">Service</span></th>
+              <th>이번 연차 기간<span class="en-line">Leave year</span></th>
+              <th>연차<span class="en-line">Days</span></th>
+              <th>사용<span class="en-line">Used</span></th>
+              <th>잔여<span class="en-line">Left</span></th>
+            </tr>
+          </thead>
+          <tbody id="balanceBody"></tbody>
+        </table>
+      </div>
+      <p class="panel-note">입사일을 바꾸고 저장을 누르면 연차가 바로 다시 계산됩니다. 연차 기간이 끝나면 남은 연차는 소멸하고 새 연차가 생깁니다. / Change a hire date and click save to recalculate. Unused days expire at the end of each leave year.</p>
+      </div>
+    </details>
+
+    <details class="info-panel" id="rulesPanel">
+      <summary class="panel-head">
+        <div class="panel-title"><h2 id="rulesTitle">연차 기준 안내</h2><span class="panel-sub">Annual leave rules · 근로기준법 제60조 (Labor Standards Act Art. 60)</span></div>
+        <svg class="panel-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="panel-body">
+
+      <div class="rules-grid">
+        <div class="table-scroll">
+          <table class="info-table rules-table">
+            <thead>
+              <tr>
+                <th>근속 기간<span class="en-line">Service</span></th>
+                <th>연차<span class="en-line">Annual leave</span></th>
+                <th>사용 기한<span class="en-line">Use by</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1년 미만<span class="en-line">Under 1 year</span></td>
+                <td>매월 개근 시 1일, 최대 11일<span class="en-line">1 day per month, up to 11</span></td>
+                <td>입사 1년이 되는 날까지<span class="en-line">Within the first year</span></td>
+              </tr>
+              <tr>
+                <td>1년 이상<span class="en-line">1 year or more</span></td>
+                <td>15일<span class="en-line">15 days</span></td>
+                <td>생긴 날부터 1년<span class="en-line">1 year from grant</span></td>
+              </tr>
+              <tr>
+                <td>3년 이상<span class="en-line">3 years or more</span></td>
+                <td>16일, 이후 2년마다 1일 추가<span class="en-line">16 days, +1 every 2 years</span></td>
+                <td>생긴 날부터 1년<span class="en-line">1 year from grant</span></td>
+              </tr>
+              <tr>
+                <td>최대<span class="en-line">Maximum</span></td>
+                <td>25일<span class="en-line">25 days</span></td>
+                <td>생긴 날부터 1년<span class="en-line">1 year from grant</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="rules-list">
+          <li>상시 5인 이상 사업장에 적용되는 법정 최소 기준입니다. 1년 이상 근무하면 최소 15일이 생깁니다.<span class="en-line">This is the legal minimum for workplaces with 5 or more employees. After one year, at least 15 days are granted.</span></li>
+          <li>15일은 입사 1년을 채우고 그 다음 날에도 재직 중일 때 생깁니다.<span class="en-line">The 15 days are granted when you are still employed the day after completing one year.</span></li>
+          <li>1년 미만 기간에 생긴 연차와 1년 후 생기는 15일은 별개입니다.<span class="en-line">Days earned in the first year are separate from the 15 days granted after one year.</span></li>
+          <li>쓰지 않은 연차는 사용 기한이 지나면 소멸합니다.<span class="en-line">Unused days expire after the use-by date.</span></li>
+          <li>주말과 법정 공휴일은 연차에서 차감되지 않습니다.<span class="en-line">Weekends and public holidays are not deducted.</span></li>
+          <li>연차는 원하는 날에 쓰는 것이 원칙이며, 회사는 업무에 큰 지장이 있을 때만 날짜를 조정할 수 있습니다.<span class="en-line">You choose when to take leave. The company may change the date only if it seriously disrupts work.</span></li>
+          <li>이 페이지는 입사일 기준, 매월 개근을 가정해 계산합니다. 입사일이 없으면 연 <span class="max-days inline">12</span>일로 계산합니다.<span class="en-line">This page counts from each hire date and assumes full monthly attendance. Without a hire date, 12 days per year are used.</span></li>
+        </ul>
+      </div>
+      </div>
+    </details>
+  </main>
+
+  <dialog class="guide-modal" id="guideModal" aria-labelledby="guideTitle">
+    <div class="guide-head">
+      <h2 id="guideTitle">사용 방법<span class="en-line">How to use</span></h2>
+      <button class="guide-close" type="button" id="guideClose" aria-label="닫기 / Close">×</button>
+    </div>
+    <ol class="guide-steps">
+      <li><strong>이름을 누르세요.</strong> 이름 아래에 이번 연차 기간의 남은 일수가 보입니다.<span class="en-line">Select your name. Your remaining days appear under it.</span></li>
+      <li><strong>휴가 일수를 고르세요.</strong> 남은 일수보다 긴 일수는 고를 수 없습니다.<span class="en-line">Choose the number of days. Options longer than your remaining days are disabled.</span></li>
+      <li><strong>달력에서 시작일을 누르세요.</strong> 주말과 공휴일은 빼고 근무일로 계산되며, 구간이 바로 추가됩니다.<span class="en-line">Click a start date. Weekends and holidays are skipped, and the period is added right away.</span></li>
+      <li><strong>필요하면 구간을 더 추가하세요.</strong> 연차 안에서 여러 구간으로 나눠 쓸 수 있고, 잘못 넣은 구간은 목록에서 삭제합니다.<span class="en-line">Add more periods if needed. Remove any you don't want from the list.</span></li>
+      <li><strong>저장을 누르세요.</strong> 저장해야 반영됩니다. 안씀을 저장하면 기존 일정이 모두 지워집니다.<span class="en-line">Click Save to apply. Saving Not using clears your existing periods.</span></li>
+    </ol>
+    <p class="guide-note">본인의 프로젝트 진행 상황과 일정을 모두 고려해서 계획을 세워 주세요. 연차는 입사일 기준으로 계산되며, 입사일과 연차 기준은 페이지 아래에서 확인할 수 있습니다.<span class="en-line">Please plan with your project progress and schedule in mind. Leave is calculated from your hire date. Hire dates and leave rules are at the bottom of the page.</span></p>
+    <button class="guide-ok" type="button" id="guideOk">확인</button>
+  </dialog>
+
+  <script src="./script.js"></script>
+</body>
+</html>
