@@ -15,6 +15,7 @@ const ROLES = { owner: "최고 관리자", admin: "관리자", manager: "결재�
 const ACTIONS = {
   "company.create": "회사 만들기", "company.update": "회사 정보 변경", "policy.leave": "연차 기준 변경",
   "member.add": "구성원 추가", "member.update": "구성원 수정", "member.login": "로그인 계정 연결",
+  "member.resign": "퇴사 처리", "member.rejoin": "재직 복귀",
   "department.save": "부서 저장", "department.delete": "부서 삭제",
   "holiday.save": "쉬는 날 저장", "holiday.delete": "쉬는 날 삭제",
   "document.create": "문서 작성", "document.approve": "승인", "document.reject": "반려", "document.cancel": "취소",
