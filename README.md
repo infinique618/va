@@ -36,7 +36,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 - `index.html`: 화면 마크업 (신청 패널, 달력, 직원별 연차 현황, 연차 기준 안내)
 - `style.css`: 화면 스타일
 - `script.js`: 달력 렌더링, 날짜 선택, 연차 계산, Supabase 조회·저장
-- `logo.svg`: 좌상단 INFINIQUE 로고
+- `logo.svg`: 좌상단 로고 자리(임시). 실제 로고 파일로 바꾸면 됩니다.
 - `admin.html`, `admin.js`: 관리자 화면 (https://infinique.co.kr/vacation/admin.html)
 
 ## 화면 기능
