@@ -28,10 +28,11 @@
 | `js/backend-demo.js` | 데모 모드: 브라우저 안 Postgres(PGlite)에서 `db/*.sql` 실행 |
 | `js/backend-server.js` | 서버 모드: Supabase 로그인·함수 호출 |
 | `js/ui.js` | 공통 화면 도구 (날짜 표기, 배지, 확인 창, 결재선 고르기, 아이콘) |
+| `js/member-form.js` | 구성원 추가·수정 창 (관리자 화면 구성원 탭과 조직도에서 같이 씀) |
 | `modules/home.js` | 홈: 내 연차, 결재 대기, 알림, 30일 안 휴가 일정 |
 | `modules/leave.js` | 근태·휴가: 연차 현황, 휴가 신청(결재 연결), 신청 내역 |
 | `modules/approvals.js` | 전자결재: 결재함, 문서 상세, 승인·반려·취소, 일반 기안 |
-| `modules/directory.js` | 조직도·주소록 |
+| `modules/directory.js` | 조직도·주소록. 관리자는 사람을 눌러 바로 수정하고 구성원을 추가 |
 | `modules/admin.js` | 관리자: 회사·연차 기준, 구성원, 부서·쉬는 날, 변경 기록 |
 | `modules/profile.js` | 내 정보, 비밀번호 변경 |
 | `modules/planned.js` | 준비 중 모듈의 예정 기능 안내 |

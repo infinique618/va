@@ -703,6 +703,15 @@ table.table {
   font-weight: 800;
 }
 
+.person.editable {
+  width: 100%;
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.person.editable:hover { border-color: var(--accent); background: var(--surface-2); }
 .person strong { display: flex; gap: 6px; align-items: center; font-size: 14.5px; }
 .person small { overflow: hidden; color: var(--ink-3); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 
