@@ -1,6 +1,6 @@
 // 전자결재: 결재함(결재할·올린·처리한·전체), 문서 상세(승인·반려·취소), 일반 기안
 // 결재 엔진은 모든 모듈이 같이 씁니다. 휴가 외 새 신청서도 documents.type만 다르게 해서 여기로 들어옵니다.
-import { esc, days, dateRange, dateTime, statusBadge, empty, busy, toast, confirmBox, openModal, approverPicker, icon, DOC_TYPES } from "../js/ui.js";
+import { esc, days, dateRange, dateTime, shortDate, statusBadge, empty, busy, toast, confirmBox, openModal, approverPicker, icon, won, bytes, downloadFile, DOC_TYPES } from "../js/ui.js";
 
 const BOXES = [
   { id: "todo", label: "결재할 문서" },
@@ -104,7 +104,7 @@ async function renderDetail(el, ctx, id) {
             <dt>기간</dt><dd>${esc(dateRange(d.leave.start, d.leave.end))}</dd>
             <dt>일수</dt><dd>${esc(days(d.leave.days))}</dd>
             <dt>사유</dt><dd>${esc(d.leave.reason || "-")}</dd>
-          </dl>` : `<div class="doc-body">${esc((d.content && d.content.body) || "내용 없음")}</div>`}
+          </dl>` : d.expense ? expenseDetail(d.expense) : `<div class="doc-body">${esc((d.content && d.content.body) || "내용 없음")}</div>`}
       </section>
 
       <section class="card">
@@ -141,6 +141,24 @@ async function renderDetail(el, ctx, id) {
     });
   });
 
+  el.querySelectorAll("[data-receipt]").forEach((button) => {
+    button.addEventListener("click", () => busy(button, async () => {
+      const f = await ctx.api.rpc("file_download", { p_id: button.dataset.receipt });
+      downloadFile(f.name, f.mime, f.data);
+    }));
+  });
+  const paid = el.querySelector("#markPaid");
+  if (paid) {
+    paid.addEventListener("click", async () => {
+      if (!(await confirmBox(`${won(d.expense.total)}을 지급 완료로 처리할까요?`, "지급 완료", false, ["신청한 사람에게 지급 알림이 갑니다."]))) return;
+      busy(paid, async () => {
+        await ctx.api.rpc("expense_mark_paid", { p_claim: d.expense.claimId });
+        toast("지급 완료로 처리했습니다.");
+        await renderDetail(el, ctx, id);
+      });
+    });
+  }
+
   const cancel = el.querySelector("#cancelDoc");
   if (cancel) {
     cancel.addEventListener("click", async () => {
@@ -154,4 +172,24 @@ async function renderDetail(el, ctx, id) {
       });
     });
   }
+}
+
+// 경비 정산 문서 내용: 지출 항목, 합계, 영수증, 지급 상태
+function expenseDetail(x) {
+  return `
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>날짜</th><th>분류</th><th>내용</th><th>금액</th></tr></thead>
+      <tbody>${x.items.map((i) => `<tr><td>${esc(shortDate(i.date))}</td><td>${esc(i.category)}</td><td class="text-left">${esc(i.description || "-")}</td><td>${esc(won(i.amount))}</td></tr>`).join("")}
+        <tr class="total-row"><td colspan="3">합계</td><td>${esc(won(x.total))}</td></tr>
+      </tbody>
+    </table></div>
+    <div class="expense-meta">
+      <div><p class="stat-label">영수증</p>
+        ${x.files.length ? `<div class="file-chips">${x.files.map((f) => `<button class="chip" type="button" data-receipt="${esc(f.id)}">${icon("download", 12)}${esc(f.name)} <small>${esc(bytes(f.size))}</small></button>`).join("")}</div>` : '<p class="stat-note">첨부 없음</p>'}
+      </div>
+      <div><p class="stat-label">지급</p>
+        ${x.paidAt ? `<span class="badge approved">지급 완료 · ${esc(dateTime(x.paidAt))}</span>` : x.status === "approved" ? '<span class="badge pending">지급 대기</span>' : '<p class="stat-note">결재가 끝나면 지급합니다.</p>'}
+        ${x.canMarkPaid ? '<button class="btn small" type="button" id="markPaid" style="margin-left:8px">지급 완료 처리</button>' : ""}
+      </div>
+    </div>`;
 }
