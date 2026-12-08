@@ -72,3 +72,47 @@ begin
 
   perform set_config('request.jwt.claims', '', false);
 end $$;
+
+-- 캘린더·게시판·문서함·경비 정산 예시
+do $$
+declare
+  c uuid := '11111111-1111-4111-8111-111111111111';
+  v jsonb;
+  post uuid;
+  folder uuid;
+  d1 date := (select min(d)::date from generate_series(today() + 2, today() + 9, interval '1 day') d where is_business_day(c, d::date));
+begin
+  -- 최고 관리자: 회사 일정, 필독 공지, 문서함 폴더
+  perform set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000001"}', false);
+  perform event_save(null, '전체 회의', d1, d1, 'company', '월간 매출 점검');
+  perform event_save(null, '연말 대청소', today() + 16, today() + 16, 'company', null);
+  v := post_save(null, 'notice', '연말 영업시간 안내',
+    '12. 24.과 12. 31.은 오후 8시에 마감합니다. 마감 정리는 평소보다 30분 일찍 시작해 주세요.', true, true);
+  perform post_save(null, 'notice', '위생 점검 체크리스트 갱신', '주방 위생 점검표가 새 양식으로 바뀌었습니다. 문서함 근무 규정 폴더를 확인해 주세요.', false, false);
+  folder := (folder_save(null, '근무 규정', null) ->> 'id')::uuid;
+  perform file_upload(folder, '근무 수칙.txt', 'text/plain', 120,
+    replace(encode(convert_to('출근은 영업 시작 30분 전까지 합니다.' || chr(10) || '마감 후 가스 밸브와 냉장고 온도를 확인합니다.', 'UTF8'), 'base64'), chr(10), ''));
+  perform folder_save(null, '디자인 자료', 'dddddddd-0000-4000-8000-000000000002');
+
+  -- 박지훈: 부서 일정
+  perform set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000003"}', false);
+  perform event_save(null, '메뉴판 시안 회의', today() + 4, today() + 4, 'department', null);
+
+  -- 최유나: 자유 게시글, 경비 신청(박지훈 결재 대기)
+  perform set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000004"}', false);
+  post := (post_save(null, 'free', '근처 점심 맛집 공유해요', '골목 끝 국숫집이 새로 열었어요. 점심 회전이 빨라서 좋습니다.') ->> 'id')::uuid;
+  perform expense_request('거래처 미팅',
+    jsonb_build_array(
+      jsonb_build_object('date', today() - 3, 'category', '식대', 'description', '거래처 점심', 'amount', 46000),
+      jsonb_build_object('date', today() - 2, 'category', '교통비', 'description', '택시', 'amount', 12800)
+    ),
+    array['bbbbbbbb-0000-4000-8000-000000000003']::uuid[],
+    jsonb_build_array(jsonb_build_object('name', '영수증.txt', 'mime', 'text/plain', 'size', 30,
+      'data', replace(encode(convert_to('점심 46,000원 / 택시 12,800원', 'UTF8'), 'base64'), chr(10), ''))));
+
+  -- 정도윤: 댓글
+  perform set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000005"}', false);
+  perform comment_add(post, '저도 가 봤는데 비빔국수가 맛있어요.');
+
+  perform set_config('request.jwt.claims', '', false);
+end $$;
