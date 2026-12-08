@@ -79,9 +79,6 @@
           <thead>
             <tr>
               <th>이름<span class="en-line">Name</span></th>
-              <th>입사일<span class="en-line">Hire date</span></th>
-              <th>근속<span class="en-line">Service</span></th>
-              <th>이번 연차 기간<span class="en-line">Leave year</span></th>
               <th>연차<span class="en-line">Days</span></th>
               <th>사용<span class="en-line">Used</span></th>
               <th>잔여<span class="en-line">Left</span></th>
@@ -90,7 +87,7 @@
           <tbody id="balanceBody"></tbody>
         </table>
       </div>
-      <p class="panel-note">입사일을 바꾸고 저장을 누르면 연차가 바로 다시 계산됩니다. 연차 기간이 끝나면 남은 연차는 소멸하고 새 연차가 생깁니다. / Change a hire date and click save to recalculate. Unused days expire at the end of each leave year.</p>
+      <p class="panel-note">연차는 관리자가 등록한 입사일 기준으로 계산되며, 입사일은 공개하지 않습니다. 연차가 다르게 보이면 관리자에게 알려 주세요. 연차 기간이 끝나면 남은 연차는 소멸하고 새 연차가 생깁니다. / Leave is calculated from hire dates registered by the admin, which are not shown here. Unused days expire at the end of each leave year.</p>
       </div>
     </details>
 
@@ -162,7 +159,7 @@
       <li><strong>필요하면 구간을 더 추가하세요.</strong> 연차 안에서 여러 구간으로 나눠 쓸 수 있고, 잘못 넣은 구간은 목록에서 삭제합니다.<span class="en-line">Add more periods if needed. Remove any you don't want from the list.</span></li>
       <li><strong>저장을 누르세요.</strong> 저장해야 반영됩니다. 안씀을 저장하면 기존 일정이 모두 지워집니다.<span class="en-line">Click Save to apply. Saving Not using clears your existing periods.</span></li>
     </ol>
-    <p class="guide-note">본인의 프로젝트 진행 상황과 일정을 모두 고려해서 계획을 세워 주세요. 연차는 입사일 기준으로 계산되며, 입사일과 연차 기준은 페이지 아래에서 확인할 수 있습니다.<span class="en-line">Please plan with your project progress and schedule in mind. Leave is calculated from your hire date. Hire dates and leave rules are at the bottom of the page.</span></p>
+    <p class="guide-note">본인의 프로젝트 진행 상황과 일정을 모두 고려해서 계획을 세워 주세요. 연차는 관리자가 등록한 입사일 기준으로 계산되며, 연차 현황과 기준은 페이지 아래에서 확인할 수 있습니다.<span class="en-line">Please plan with your project progress and schedule in mind. Leave is calculated from hire dates registered by the admin. Leave balances and rules are at the bottom of the page.</span></p>
     <button class="guide-ok" type="button" id="guideOk">확인</button>
   </dialog>
 

@@ -10,7 +10,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 2. `안씀` 또는 휴가 일수를 누릅니다. 남은 일수보다 긴 일수는 누를 수 없습니다.
 3. 휴가를 쓰는 경우 달력에서 시작일을 누릅니다. 날짜를 누르면 해당 구간이 바로 추가됩니다.
 4. 선택 내용이 맞으면 `저장`을 누릅니다.
-5. 페이지 아래 `직원별 연차 현황`에서 입사일을 고치고 저장하면 연차가 다시 계산됩니다.
+5. 페이지 아래 `직원별 연차 현황`에서 각자의 연차·사용·잔여 일수를 확인합니다.
 
 `안씀`을 저장하면 해당 이름의 기존 휴가 일정이 삭제됩니다.
 `선택해제`는 지금 고른 이름·일수·날짜와 저장하지 않은 구간만 해제합니다. 저장된 휴가 기록은 지우지 않습니다.
@@ -26,6 +26,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 | 최대 | 25일 | 생긴 날부터 1년 |
 
 - 연차 기간은 입사일부터 1년 단위입니다. 휴가는 시작일이 속한 연차 기간에서 차감됩니다.
+- 입사일은 공개하지 않습니다. 관리자 화면에서만 보고 바꿀 수 있으며, 신청 페이지는 서버가 계산한 연차 기간(시작·끝·일수)만 받습니다.
 - 1년 미만 기간에는 그날까지 생긴 일수만큼만 쓸 수 있습니다(오늘 이후 일정 기준).
 - 매월 개근을 가정합니다.
 - 입사일이 없는 사람은 달력 연도별로 `vacation_settings.max_days`(현재 12일)를 적용합니다.
@@ -64,7 +65,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 | `vacation_status` | `안씀` 선택 여부 |
 | `vacation_holidays` | 근무일 계산에서 빼는 법정 공휴일 (2025~2028) |
 
-페이지는 `vacation_data`, `vacation_save`, `vacation_clear`, `vacation_set_hire_date` 함수로만 읽고 씁니다. 이름·일수·겹침·연차 기간별 합계·1년 미만 발생 일수 검증은 함수 안에서 처리합니다. 테이블에 직접 쓰는 것은 막혀 있습니다.
+신청 페이지는 `vacation_data`, `vacation_save`, `vacation_clear` 함수로만 읽고 씁니다. 입사일·인원 변경은 관리자 비밀번호가 필요한 `vacation_admin_*` 함수로만 할 수 있습니다. 이름·일수·겹침·연차 기간별 합계·1년 미만 발생 일수 검증은 함수 안에서 처리합니다. 테이블에 직접 쓰는 것은 막혀 있습니다.
 
 인원 추가·제외, 공휴일 추가는 Supabase 대시보드의 Table Editor에서 바로 바꾸면 되고 코드 수정이나 재배포가 필요 없습니다. 2029년 이후 공휴일은 해마다 추가해야 합니다.
 

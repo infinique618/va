@@ -1,12 +1,12 @@
 const SUPABASE_URL = "https://umzfjxrrotvwcmurzduz.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mhR9S6TkYfkI6k8ywXS4Ig_PsfWqX6H";
 
-// 인원·색상·입사일은 Supabase(vacation_members)에서 불러옵니다.
-// 연차 일수는 근로기준법 제60조 기준으로 입사일부터 계산합니다.
+// 인원·색상은 Supabase(vacation_members)에서 불러옵니다.
+// 입사일은 공개하지 않습니다. 서버가 근로기준법 제60조 기준으로 계산한 연차 기간(시작·끝·일수)만 받습니다.
 // 입사일이 없는 사람은 vacation_settings.max_days(연 단위)로 계산합니다.
 let PEOPLE = [];
 let COLORS = {};
-let HIRE = {};
+let LEAVE = {};
 let MAX_DAYS = 12;
 let MAX_BUTTONS = 15;
 
@@ -103,8 +103,8 @@ const TOUR_STEPS = [
   {
     targets: ["#balancePanel"],
     title: "연차 현황을 확인하세요",
-    text: "직원별 입사일, 이번 연차 기간, 잔여 일수를 볼 수 있습니다. 입사일이 다르면 여기서 고쳐 주세요.",
-    en: "Check hire dates and remaining leave here. Fix your hire date if it is wrong.",
+    text: "직원별 연차와 사용·잔여 일수를 볼 수 있습니다. 연차가 다르게 보이면 관리자에게 알려 주세요.",
+    en: "Check leave and remaining days here. Tell the admin if anything looks wrong.",
     open: "#balancePanel",
   },
 ];
@@ -316,39 +316,34 @@ function monthsBetween(fromKey, toKey) {
   return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
 }
 
-function addYearsKey(dateKey, years) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const date = new Date(year + years, month - 1, day);
-  if (date.getMonth() !== month - 1) date.setDate(0);
-  return toDateKey(date.getFullYear(), date.getMonth() + 1, date.getDate());
-}
-
-function entitlementFor(index) {
-  if (index <= 0) return 11;
-  return Math.min(25, 15 + Math.floor((index - 1) / 2));
+function leaveYears(name) {
+  const leave = LEAVE[name];
+  return leave && Array.isArray(leave.years) ? leave.years : null;
 }
 
 function bucketFor(name, dateKey) {
-  const hire = HIRE[name];
-  if (!hire) {
+  const years = leaveYears(name);
+  if (!years) {
     const year = Number(dateKey.slice(0, 4));
-    return { id: `Y${year}`, start: `${year}-01-01`, end: `${year}-12-31`, total: MAX_DAYS, firstYear: false, index: null };
+    return { id: `Y${year}`, start: `${year}-01-01`, end: `${year}-12-31`, total: MAX_DAYS, firstYear: false };
   }
-  if (dateKey < hire) return null;
-  const index = Math.floor(monthsBetween(hire, dateKey) / 12);
-  return {
-    id: `K${index}`,
-    start: addYearsKey(hire, index),
-    end: addDays(addYearsKey(hire, index + 1), -1),
-    total: entitlementFor(index),
-    firstYear: index === 0,
-    index,
-  };
+  const found = years.find((item) => item.start <= dateKey && dateKey <= item.end);
+  if (!found) return null;
+  return { id: `K${found.start}`, start: found.start, end: found.end, total: Number(found.total) || 0, firstYear: Boolean(found.firstYear) };
+}
+
+// 입사일 이전 날짜인지 (첫해 연차 기간이 받은 목록의 맨 앞일 때만 판단 가능)
+function isBeforeHire(name, dateKey) {
+  const years = leaveYears(name);
+  return Boolean(years && years.length && years[0].firstYear && dateKey < years[0].start);
 }
 
 function currentBucket(name) {
   const today = todayKey();
-  return bucketFor(name, today) || bucketFor(name, HIRE[name]);
+  const bucket = bucketFor(name, today);
+  if (bucket) return bucket;
+  const years = leaveYears(name);
+  return years && years.length ? bucketFor(name, years[0].start) : null;
 }
 
 function nextBucket(name) {
@@ -379,22 +374,11 @@ function remainingFor(name) {
   return remainingIn(name, currentBucket(name));
 }
 
+// 입사 1년 미만: 첫해 연차 기간 시작일부터 매월 1일씩 발생 (최대 11일)
 function accruedFirstYear(name, dateKey) {
-  const hire = HIRE[name];
-  if (!hire) return 0;
-  return Math.max(0, Math.min(11, monthsBetween(hire, dateKey)));
-}
-
-function serviceLabel(name) {
-  const hire = HIRE[name];
-  if (!hire) return "-";
-  const today = todayKey();
-  if (today < hire) return "입사 전";
-  const months = monthsBetween(hire, today);
-  const years = Math.floor(months / 12);
-  const rest = months % 12;
-  if (!years) return `${rest}개월`;
-  return rest ? `${years}년 ${rest}개월` : `${years}년`;
+  const years = leaveYears(name);
+  if (!years || !years.length || !years[0].firstYear) return 0;
+  return Math.max(0, Math.min(11, monthsBetween(years[0].start, dateKey)));
 }
 
 function checkPlan(name, periods) {
@@ -402,8 +386,9 @@ function checkPlan(name, periods) {
   const sums = {};
 
   for (const period of periods) {
+    if (isBeforeHire(name, period.startDate)) return "입사일 이전 날짜는 고를 수 없습니다. / Dates before the hire date are not allowed.";
     const bucket = bucketFor(name, period.startDate);
-    if (!bucket) return "입사일 이전 날짜는 고를 수 없습니다. / Dates before the hire date are not allowed.";
+    if (!bucket) continue;
     sums[bucket.id] = sums[bucket.id] || { bucket, used: 0 };
     sums[bucket.id].used += Number(period.duration || 0);
   }
@@ -414,7 +399,7 @@ function checkPlan(name, periods) {
     }
   }
 
-  if (HIRE[name]) {
+  if (leaveYears(name)) {
     let running = 0;
     const firstYear = periods
       .filter((period) => {
@@ -530,52 +515,22 @@ function renderBalanceTable() {
 
   balanceBodyEl.innerHTML = PEOPLE.map((person) => {
     const color = COLORS[person] || "#3f4a63";
-    const hire = HIRE[person] || "";
     const bucket = currentBucket(person);
     const saved = vacations.filter((vacation) => vacation.name === person);
     const used = usedInBucket(person, bucket, saved);
     const left = remainingIn(person, bucket, saved);
-    const period = hire ? `${fullDate(bucket.start)}~${fullDate(bucket.end)}` : `${bucket.start.slice(0, 4)}년 (입사일 미입력)`;
-    const totalNote = bucket.firstYear ? `<span class="cell-note">매월 1일, 현재 ${accruedFirstYear(person, todayKey())}일 발생</span>` : "";
+    let totalNote = "";
+    if (!leaveYears(person)) totalNote = `<span class="cell-note">입사일 미입력, 연 ${MAX_DAYS}일</span>`;
+    else if (bucket && bucket.firstYear) totalNote = `<span class="cell-note">매월 1일, 현재 ${accruedFirstYear(person, todayKey())}일 발생</span>`;
     return `
       <tr data-person="${escapeHtml(person)}">
         <td><span class="name-cell"><span class="swatch" style="background:${escapeHtml(color)}"></span>${escapeHtml(person)}</span></td>
-        <td>
-          <span class="hire-cell">
-            <input class="hire-input" type="date" value="${escapeHtml(hire)}" aria-label="${escapeHtml(person)} 입사일" />
-            <button class="hire-save" type="button" disabled>저장</button>
-          </span>
-        </td>
-        <td>${escapeHtml(serviceLabel(person))}</td>
-        <td>${escapeHtml(period)}</td>
-        <td><strong>${bucket.total}일</strong>${totalNote}</td>
+        <td><strong>${bucket ? bucket.total : 0}일</strong>${totalNote}</td>
         <td>${used}일</td>
         <td><strong class="left-days">${left}일</strong></td>
       </tr>
     `;
   }).join("");
-
-  balanceBodyEl.querySelectorAll("tr").forEach((row) => {
-    const input = row.querySelector(".hire-input");
-    const button = row.querySelector(".hire-save");
-    const original = input.value;
-    input.addEventListener("input", () => {
-      button.disabled = input.value === original;
-    });
-    button.addEventListener("click", () => saveHireDate(row.dataset.person, input.value, button));
-  });
-}
-
-async function saveHireDate(name, value, button) {
-  button.disabled = true;
-  setStatus(`${name} 입사일을 저장하는 중입니다. / Saving hire date.`, "loading");
-  try {
-    applyData(await rpc("vacation_set_hire_date", { p_name: name, p_hire: value || null }));
-    setStatus(`${name} 입사일을 저장하고 연차를 다시 계산했습니다. / Hire date saved and leave recalculated.`, "success");
-  } catch (error) {
-    button.disabled = false;
-    setStatus(error.message || "입사일 저장 중 오류가 발생했습니다. / Could not save the hire date.", "error");
-  }
 }
 
 async function handleSave() {
@@ -689,8 +644,8 @@ function applyData(data) {
     map[member.name] = member.color;
     return map;
   }, {});
-  HIRE = members.reduce((map, member) => {
-    map[member.name] = member.hireDate || "";
+  LEAVE = members.reduce((map, member) => {
+    map[member.name] = member.leave || null;
     return map;
   }, {});
   vacations = Array.isArray(data.vacations) ? data.vacations : [];
@@ -912,7 +867,7 @@ function updateSelectionState() {
   const bucket = currentBucket(selectedPerson);
   const used = usedInBucket(selectedPerson, bucket);
   const left = remainingIn(selectedPerson, bucket);
-  const range = HIRE[selectedPerson] ? `${fullDate(bucket.start)}~${fullDate(bucket.end)}` : `${bucket.start.slice(0, 4)}년`;
+  const range = leaveYears(selectedPerson) ? `${fullDate(bucket.start)}~${fullDate(bucket.end)}` : `${bucket.start.slice(0, 4)}년`;
   const accruedNote = bucket.firstYear ? ` 오늘까지 생긴 연차 ${accruedFirstYear(selectedPerson, todayKey())}일.` : "";
   const head = `${selectedPerson}: 이번 연차 기간 ${range}, ${bucket.total}일 중 ${used}일 사용, 잔여 ${left}일.${accruedNote}`;
   const headEn = `Leave year ${range}: ${used} of ${bucket.total} used, ${left} left.`;
