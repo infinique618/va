@@ -6,7 +6,7 @@
 
 const PGLITE_URL = "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.5.17/dist/index.js";
 // db/*.sql 구조를 바꾸면 끝 숫자를 올립니다. (이전 데모 데이터 대신 새로 만듦)
-const STORE_NAME = "groupware-demo-v3";
+const STORE_NAME = "groupware-demo-v4";
 const USER_KEY = "gw_demo_user";
 const SQL_FILES = ["demo-prelude.sql", "schema.sql", "demo.sql", "seed.sql"];
 
@@ -49,11 +49,12 @@ export function rpc(name, params = {}) {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) return Promise.reject(new Error("잘못된 함수 이름입니다."));
   const keys = Object.keys(params).filter((key) => params[key] !== undefined);
   if (keys.some((key) => !/^p_[a-z0-9_]+$/.test(key))) return Promise.reject(new Error("잘못된 입력 이름입니다."));
-  const args = keys.map((key, index) => `${key} => $${index + 1}`).join(", ");
-  const values = keys.map((key) => toParam(params[key]));
 
   // 한 번에 하나씩 실행 (로그인 사용자 설정이 섞이지 않게)
   const run = queue.then(async () => {
+    const types = await argTypes(name);
+    const args = keys.map((key, index) => `${key} => $${index + 1}`).join(", ");
+    const values = keys.map((key) => toParam(params[key], types[key]));
     await db.query("select set_config('request.jwt.claims', $1, false)", [currentUser ? JSON.stringify({ sub: currentUser }) : ""]);
     try {
       const result = await db.query(`select public.${name}(${args}) as result`, values);
@@ -66,9 +67,27 @@ export function rpc(name, params = {}) {
   return run;
 }
 
-function toParam(value) {
+// 함수의 입력 형식(jsonb, uuid[] 등)을 한 번 읽어 두고, 값을 그 형식에 맞게 넘깁니다.
+// 서버(supabase-js)는 배열을 JSON으로 보내고 서버가 형식에 맞게 바꿔 주므로 데모도 같게 맞춥니다.
+const typeCache = new Map();
+async function argTypes(name) {
+  if (!typeCache.has(name)) {
+    const result = await db.query(
+      `select a.name, format_type(a.type, null) as type
+         from pg_proc p
+         cross join lateral unnest(p.proargnames[1:p.pronargs], p.proargtypes::oid[]) as a(name, type)
+        where p.proname = $1 and p.pronamespace = 'public'::regnamespace`,
+      [name],
+    );
+    typeCache.set(name, Object.fromEntries(result.rows.map((row) => [row.name, row.type])));
+  }
+  return typeCache.get(name);
+}
+
+function toParam(value, type = "") {
   if (value === null) return null;
-  if (Array.isArray(value)) return `{${value.map((item) => `"${String(item).replace(/"/g, '\\"')}"`).join(",")}}`;
+  if (type === "jsonb" || type === "json") return JSON.stringify(value);
+  if (Array.isArray(value)) return `{${value.map((item) => `"${String(item).replace(/["\\]/g, "\\$&")}"`).join(",")}}`;
   if (typeof value === "object") return JSON.stringify(value);
   return value;
 }

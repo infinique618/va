@@ -66,7 +66,46 @@ export function roleBadge(role, label) {
   return `<span class="badge role-${esc(role)}">${esc(label)}</span>`;
 }
 
-export const DOC_TYPES = { leave: "휴가", general: "일반 기안" };
+export const DOC_TYPES = { leave: "휴가", general: "일반 기안", expense: "경비 정산" };
+
+// 12345 → "12,345원"
+export function won(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? `${number.toLocaleString("ko-KR")}원` : "";
+}
+
+// 바이트 → "12KB", "1.2MB"
+export function bytes(value) {
+  const n = Number(value) || 0;
+  if (n < 1024) return `${n}B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)}KB`;
+  return `${(n / 1024 / 1024).toFixed(1)}MB`;
+}
+
+// 고른 파일을 서버에 보낼 형태로 읽기 {name, mime, size, data(base64)}
+export function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, mime: file.type || "application/octet-stream", size: file.size, data: String(reader.result).split(",")[1] || "" });
+    reader.onerror = () => reject(new Error(`"${file.name}" 파일을 읽지 못했습니다.`));
+    reader.readAsDataURL(file);
+  });
+}
+
+// base64 내용을 파일로 내려받기
+export function downloadFile(name, mime, data) {
+  const binary = atob(data || "");
+  const buffer = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) buffer[i] = binary.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([buffer], { type: mime || "application/octet-stream" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function empty(text) {
   return `<p class="empty">${esc(text)}</p>`;
@@ -164,6 +203,12 @@ const ICONS = {
   down: '<path d="M6 9l6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
+  left: '<path d="M15 6l-6 6 6 6"/>',
+  right: '<path d="M9 6l6 6-6 6"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
 };
 
 export function icon(name, size = 18) {
