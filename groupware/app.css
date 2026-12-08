@@ -738,6 +738,10 @@ dialog.modal::backdrop { background: rgba(20, 31, 74, 0.4); }
 .modal-head h2 { font-size: 17px; }
 .modal-body { padding: 16px 20px; }
 .modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 0 20px 20px; }
+.modal-foot .spacer { flex: 1; }
+.confirm-title { font-size: 16px; font-weight: 800; }
+.confirm-list { margin-top: 12px; }
+.confirm-list li { font-weight: 500; color: var(--ink-2); }
 
 /* 알림 메시지 */
 
