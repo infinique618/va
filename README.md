@@ -52,7 +52,7 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 - `style.css`: 화면 스타일
 - `script.js`: 달력 렌더링, 날짜 선택, 연차 계산, Supabase 조회·저장
 - `logo.svg`: 좌상단 로고 자리(임시). 실제 로고 파일로 바꾸면 됩니다.
-- `admin.html`, `admin.js`: 관리자 화면 (연차 기준 설정, 연차 법령 안내, 인원 관리) https://infinique.co.kr/vacation/admin.html
+- `admin.html`, `admin.js`: 관리자 화면 (연차 기준 설정, 인원 관리) https://infinique.co.kr/vacation/admin.html
 
 ## 화면 기능
 
@@ -64,7 +64,6 @@ Employees can check and submit vacation periods from one GitHub Pages screen. Da
 
 - 처음 열면 관리자 비밀번호를 직접 정합니다(6자 이상, 한 번만). 이후에는 관리자 화면에서만 바꿀 수 있습니다.
 - 연차 기준 설정: 법정 기준·회사 기준 선택, 기본 연차 일수, 연차 기간 기준, 1년 미만 선사용 허용.
-- 연차 법령 안내: 근로기준법 제60조 요약 (관리자 화면에만 있음).
 - 사람 추가, 빼기·다시 넣기, 이름·색상·입사일·연차 일수(회사 기준일 때) 수정, 순서 변경이 가능합니다.
 - 뺀 사람의 휴가 기록은 지우지 않고 남겨 둡니다. 다시 넣으면 그대로 보입니다.
 - 비밀번호는 Supabase `vacation_admin` 테이블에 해시로 저장되며 공개 접근이 막혀 있습니다.
