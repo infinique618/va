@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <script>if (/\.github\.io$/.test(location.hostname)) location.replace("https://infinique.co.kr/vacation/groupware/" + location.search + location.hash);</script>
+  <title>그룹웨어</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <!-- 앱 화면은 js/main.js가 그립니다. -->
+  <div id="app">
+    <div class="boot">
+      <span class="spinner" aria-hidden="true"></span>
+      <p id="bootText">불러오는 중입니다.</p>
+    </div>
+  </div>
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
