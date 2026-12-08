@@ -374,7 +374,7 @@ table.table {
 .table th { background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 700; }
 .table td { font-variant-numeric: tabular-nums; }
 .table tbody tr:last-child td { border-bottom: 0; }
-.table td.text-left { text-align: left; white-space: normal; }
+.table td.text-left { min-width: 160px; text-align: left; white-space: normal; }
 .table tr.clickable { cursor: pointer; }
 .table tr.clickable:hover td { background: var(--surface-2); }
 .table tr.muted td { color: var(--ink-3); }
@@ -767,6 +767,159 @@ dialog.modal::backdrop { background: rgba(20, 31, 74, 0.4); }
 
 .toast.error { background: var(--danger); }
 
+/* 캘린더 */
+
+.cal-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-nav { display: flex; gap: 8px; align-items: center; }
+.cal-nav h2 { min-width: 120px; font-size: 18px; text-align: center; letter-spacing: -0.02em; }
+.cal-filters { display: flex; gap: 16px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.cal-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.cal-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-week span { padding: 8px 0; color: var(--ink-3); font-size: 12.5px; font-weight: 700; text-align: center; }
+.cal-week span:first-child { color: var(--danger); }
+.cal-week span:last-child { color: var(--accent-ink); }
+#calGrid { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+
+.cal-day {
+  min-height: 108px;
+  padding: 6px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.cal-day:hover { background: var(--surface-2); }
+.cal-day.out { background: #fafbfe; }
+.cal-day.out .cal-date span { color: #b5bbcb; }
+.cal-date { display: flex; gap: 4px; align-items: baseline; margin-bottom: 4px; }
+.cal-date span { font-family: var(--font-num); font-size: 13px; font-weight: 700; }
+.cal-date small { overflow: hidden; color: var(--danger); font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cal-day.red .cal-date span { color: var(--danger); }
+.cal-day.sat .cal-date span { color: var(--accent-ink); }
+.cal-day.today .cal-date span { display: inline-grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--accent); color: #ffffff; }
+.cal-items { display: grid; gap: 3px; }
+
+.cal-item {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.cal-item { cursor: pointer; }
+.cal-more { color: var(--ink-3); font-size: 11px; font-weight: 700; }
+.scope-company { background: var(--accent-soft); color: var(--accent-ink); }
+.scope-department { background: var(--success-soft); color: var(--success); }
+.scope-private { background: var(--track); color: var(--ink-2); }
+.cal-item.leave, .cal-dot.leave { background: var(--warn-soft); color: var(--warn); }
+.cal-agenda { display: none; margin-top: 4px; }
+.cal-agenda li { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: start; }
+.cal-agenda-date { display: grid; font-size: 13px; font-weight: 700; }
+.cal-agenda-date b { font-family: var(--font-num); }
+.cal-agenda-date small { color: var(--danger); font-size: 11.5px; font-weight: 600; }
+.cal-agenda li.today .cal-agenda-date { color: var(--accent-ink); }
+.cal-agenda .cal-item { font-size: 13px; padding: 4px 8px; white-space: normal; }
+
+/* 게시판 */
+
+.table tr.unread td { font-weight: 700; }
+.new-dot { display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.pin { display: inline-flex; margin-right: 4px; color: var(--accent-ink); vertical-align: -2px; }
+.comment-count { color: var(--accent-ink); font-family: var(--font-num); font-size: 12.5px; }
+.sub-title { margin: 20px 0 8px; font-size: 15px; }
+.comment-form { display: flex; gap: 8px; margin-top: 12px; }
+.comment-form .input { flex: 1; }
+
+/* 경비 정산 */
+
+.expense-items .input, .expense-items .select { height: 36px; padding: 0 8px; font-size: 14px; }
+.expense-items td { padding: 6px; }
+.expense-items td:nth-child(1) { width: 140px; }
+.expense-items td:nth-child(2) { width: 110px; }
+.expense-items td:nth-child(4) { width: 120px; }
+.expense-items .amount { text-align: right; }
+/* 신청 칸이 좁으면(관리자 화면 왼쪽, 휴대폰) 한 항목을 두세 줄로 나눕니다. */
+#expenseForm { container-type: inline-size; }
+
+@container (max-width: 640px) {
+  .expense-items thead { display: none; }
+  .expense-items tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 36px; gap: 6px; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  .expense-items tbody tr:last-child { border-bottom: 0; }
+  .expense-items td, .expense-items td:nth-child(n) { width: auto; padding: 0; border: 0; }
+  .expense-items td:nth-child(3) { grid-row: 2; grid-column: 1 / -1; }
+}
+
+@container (max-width: 420px) {
+  .expense-items tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }
+  .expense-items td:nth-child(3) { grid-row: auto; }
+  .expense-items td:nth-child(4) { grid-column: 1 / 3; }
+}
+
+.expense-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.expense-foot strong { font-family: var(--font-num); font-size: 16px; }
+.total-row td { background: var(--surface-2); font-weight: 800; }
+.expense-meta { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 16px; }
+.expense-meta .stat-label { margin-bottom: 6px; }
+
+.chips, .file-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.file-chips:not(:empty) { margin-top: 8px; }
+
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+button.chip { cursor: pointer; }
+button.chip:hover { border-color: var(--accent); }
+.chip small { color: var(--ink-3); font-size: 11.5px; }
+.chip button { display: inline-grid; padding: 0; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
+
+/* 문서함 */
+
+.files-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.folder-list nav { display: grid; gap: 2px; }
+
+.folder-list a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.folder-list a svg { grid-row: 1 / 3; }
+.folder-list a small { color: var(--ink-3); font-size: 12px; font-weight: 500; }
+.folder-list a:hover { background: var(--surface-2); }
+.folder-list a.active { background: var(--accent-soft); color: var(--accent-ink); }
+.upload-btn { cursor: pointer; }
+.footnote { margin-top: 12px; color: var(--ink-3); font-size: 12.5px; }
+
 /* 좁은 화면 */
 
 @media (max-width: 1100px) {
@@ -776,6 +929,20 @@ dialog.modal::backdrop { background: rgba(20, 31, 74, 0.4); }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
+  .files-layout { grid-template-columns: minmax(0, 1fr); }
+  .shell { grid-template-rows: auto 1fr; }
+
+  /* 캘린더: 칸에는 색 점만, 내용은 아래 목록에서 */
+  .cal-day { min-height: 56px; padding: 4px; }
+  .cal-date small { display: none; }
+  #calGrid .cal-items { display: flex; flex-wrap: wrap; gap: 3px; }
+  #calGrid .cal-item { width: 7px; height: 7px; padding: 0; border-radius: 50%; font-size: 0; pointer-events: none; }
+  #calGrid .cal-item.scope-company, .cal-dot.scope-company { background: var(--accent); }
+  #calGrid .cal-item.scope-department, .cal-dot.scope-department { background: var(--success); }
+  #calGrid .cal-item.scope-private, .cal-dot.scope-private { background: var(--ink-3); }
+  #calGrid .cal-item.leave, .cal-dot.leave { background: var(--warn); }
+  #calGrid .cal-more { font-size: 10px; line-height: 7px; }
+  .cal-agenda { display: block; }
 
   .side {
     position: static;

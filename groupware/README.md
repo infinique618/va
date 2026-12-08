@@ -13,7 +13,7 @@
 | :---: | :---: | :---: |
 | 1. 공통 기반 | 회사, 부서, 구성원, 권한, 회사 설정, 알림, 변경 기록 | `db/schema.sql` 1·4장 |
 | 2. 공통 엔진 | 결재 엔진(문서·결재선), 연차 계산, 근무일 계산 | `db/schema.sql` 2장·내부 함수 |
-| 3. 업무 모듈 | 근태·휴가, 전자결재, 조직도, 관리자 (준비 중: 캘린더, 게시판, 자원 예약, 경비 정산, 문서함) | `modules/*.js` |
+| 3. 업무 모듈 | 근태·휴가, 전자결재, 조직도, 캘린더, 공지·게시판, 경비 정산, 문서함, 관리자 | `modules/*.js` |
 | 4. 화면 | 로그인, 메뉴, 직원 화면, 관리자 화면 | `index.html`, `js/main.js`, `app.css` |
 
 ## 파일
@@ -34,8 +34,12 @@
 | `modules/approvals.js` | 전자결재: 결재함, 문서 상세, 승인·반려·취소, 일반 기안 |
 | `modules/directory.js` | 조직도·주소록. 관리자는 사람을 눌러 바로 수정하고 구성원을 추가 |
 | `modules/admin.js` | 관리자: 회사·연차 기준, 구성원, 부서·쉬는 날, 변경 기록 |
+| `modules/calendar.js` | 캘린더: 회사·부서·개인 일정, 승인된 휴가와 공휴일 자동 표시 |
+| `modules/board.js` | 공지·게시판: 공지(관리자, 상단 고정·필독 읽음 확인), 자유 게시판, 댓글 |
+| `modules/expense.js` | 경비 정산: 지출 항목·영수증 → 결재 → 지급 완료. 관리자는 경비 분류를 이 화면에서 바꿈 |
+| `modules/files.js` | 문서함: 폴더별 파일 올리기·내려받기. 관리자는 폴더를 이 화면에서 만들고 고침 |
 | `modules/profile.js` | 내 정보, 비밀번호 변경 |
-| `modules/planned.js` | 준비 중 모듈의 예정 기능 안내 |
+| `modules/planned.js` | 준비 중 모듈의 예정 기능 안내 (새 모듈을 메뉴에 먼저 보여 줄 때) |
 | `db/schema.sql` | 테이블, 권한, 모든 규칙(함수). 서버와 데모가 같이 씀 |
 | `db/demo-prelude.sql`, `db/demo.sql`, `db/seed.sql` | 데모 전용: 로그인 흉내, 데모 사용자 고르기, 데모 회사(시험용 가상 자료) |
 | `db/gw-admin.ts` | 서버 전용 Edge Function: 회사 만들기, 구성원 로그인 계정 만들기 |
@@ -68,13 +72,26 @@
 
 데모 데이터는 그 브라우저에만 저장되고 다른 사람과 공유되지 않습니다. `db/*.sql` 구조를 바꾸면 `js/backend-demo.js`의 `STORE_NAME` 끝 숫자를 올려야 데모 데이터가 새로 만들어집니다.
 
-## 새 모듈 추가하기 (예: 경비 정산)
+## 모듈별 규칙
 
-1. `db/schema.sql`에 테이블(`expense_claims`)과 화면용 함수(`expense_request`, `expense_list`)를 추가합니다. 함수 첫 줄에서 `require_member()`로 로그인·권한을 확인합니다.
-2. 결재가 필요하면 `create_document(me, 'expense', ...)`로 문서를 만들고, `on_document_decided`에 `update expense_claims set status = p_status where document_id = p_document;` 한 줄을 넣습니다.
+| 모듈 | 누가 무엇을 | 설정하는 곳 |
+| :---: | :--- | :---: |
+| 캘린더 | 회사 일정은 관리자, 부서·개인 일정은 누구나. 수정·삭제는 등록한 사람과 관리자 | 캘린더 화면 |
+| 공지·게시판 | 공지는 관리자(새 공지는 모두에게 알림, 필독은 읽음 확인), 자유 글과 댓글은 누구나 | 글쓰기 화면 |
+| 경비 정산 | 누구나 신청 → 결재 → 관리자가 지급 완료. 영수증은 신청자·결재자·관리자만 내려받음 | 경비 화면(분류) |
+| 문서함 | 전사 폴더는 모두, 부서 폴더는 그 부서와 관리자. 파일은 볼 수 있는 사람이 올림 | 문서함 화면(폴더) |
+
+설정은 그 기능을 쓰는 화면에서 바로 합니다. 관리자 화면에는 회사 전체에 걸린 것(회사 이름, 연차 기준, 구성원, 부서, 쉬는 날, 변경 기록)만 둡니다.
+
+파일(문서함, 영수증)은 지금 데이터베이스에 글자(base64)로 저장합니다. 실제 운영에서는 Supabase Storage로 옮기는 것이 좋습니다.
+
+## 새 모듈 추가하기 (예: 자원 예약)
+
+1. `db/schema.sql`에 테이블(`resources`, `bookings`)과 화면용 함수를 추가합니다. 함수 첫 줄에서 `require_member()`로 로그인·권한을 확인합니다.
+2. 결재가 필요하면 `create_document(me, 'booking', ...)`로 문서를 만들고, `on_document_decided`에 `update bookings set status = p_status where document_id = p_document;` 한 줄을 넣습니다. (경비 정산이 같은 방식입니다.)
 3. `grant execute on function ... to authenticated;`에 새 함수를 넣습니다.
-4. `modules/expense.js`를 만들고 `js/modules.js`에서 `expense`의 `load`를 새 파일로, `planned`를 지웁니다.
-5. 데모 모드에서 권한별로 확인한 뒤 서버에 같은 SQL을 실행합니다.
+4. `modules/booking.js`를 만들고 `js/modules.js`에 한 줄, `config.js`의 `modules`에 이름을 넣습니다. 만들기 전에 메뉴에만 먼저 보이려면 `planned: true`로 `modules/planned.js`를 씁니다.
+5. 데모 모드에서 권한별로 확인한 뒤 서버에 같은 SQL을 실행합니다. 구조를 바꿨으면 `STORE_NAME` 끝 숫자를 올립니다.
 
 ## 고객사별로 바꾸는 것
 

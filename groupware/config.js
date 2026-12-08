@@ -20,6 +20,5 @@ export const CONFIG = {
   },
 
   // 메뉴에 보일 모듈과 순서. 목록에서 빼면 메뉴에서 사라집니다.
-  // 준비 중 모듈(calendar, board, booking, expense, files)은 예정 기능 안내 화면이 열립니다.
-  modules: ["home", "leave", "approvals", "directory", "calendar", "board", "booking", "expense", "files", "admin"],
+  modules: ["home", "leave", "approvals", "directory", "calendar", "board", "expense", "files", "admin"],
 };
