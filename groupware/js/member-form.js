@@ -5,7 +5,7 @@
 //   onSaved: 저장 후 새 admin_overview 결과를 받아 화면을 다시 그리는 함수
 // =====================================================================
 
-import { esc, busy, toast, openModal } from "./ui.js";
+import { esc, busy, toast, openModal, confirmBox } from "./ui.js";
 
 export function openMemberForm(ctx, data, member, onSaved) {
   const isNew = !member;
@@ -43,11 +43,54 @@ export function openMemberForm(ctx, data, member, onSaved) {
         ${isNew && server ? `<label class="field"><span>처음 비밀번호 (8자 이상)</span><input class="input" name="password" type="password" minlength="8" autocomplete="new-password" required /><small>구성원이 처음 로그인한 뒤 내 정보에서 바꿉니다.</small></label>` : ""}
         ${isNew && !server ? `<p class="notice">데모 모드에서는 로그인 계정이 자동으로 생깁니다. 로그인 화면의 사용자 목록에 추가됩니다.</p>` : ""}
         ${!isNew && server && !m.hasLogin ? `<label class="field"><span>로그인 계정 만들기 (처음 비밀번호)</span><input class="input" name="password" type="password" minlength="8" autocomplete="new-password" /><small>입력하면 위 이메일로 로그인 계정을 만듭니다.</small></label>` : ""}
-        ${!isNew ? `<label class="check"><input type="checkbox" name="active" ${m.active ? "checked" : ""} /><span>재직 중<small>퇴사 처리하면 로그인과 결재선에서 빠지고 기록은 남습니다.</small></span></label>` : ""}
       </div>
-      <div class="modal-foot"><button class="btn" type="submit">${isNew ? "추가" : "저장"}</button></div>
+      <div class="modal-foot">
+        ${!isNew && m.id !== ctx.me.id ? (m.active
+          ? `<button class="btn danger" type="button" data-status="resign">퇴사 처리</button>`
+          : `<button class="btn ghost" type="button" data-status="rejoin">재직으로 되돌리기</button>`) : ""}
+        <span class="spacer"></span>
+        <button class="btn" type="submit">${isNew ? "추가" : "저장"}</button>
+      </div>
     </form>`, (dialog, close) => {
     const form = dialog.querySelector("#memberForm");
+
+    // 퇴사·재직 복귀는 저장과 따로, 확인 창을 한 번 더 거칩니다.
+    const statusButton = dialog.querySelector("[data-status]");
+    if (statusButton) {
+      statusButton.addEventListener("click", async () => {
+        const resign = statusButton.dataset.status === "resign";
+        let info;
+        try {
+          info = await ctx.api.rpc("admin_member_status_info", { p_id: m.id });
+        } catch (error) {
+          toast(error.message, "error");
+          return;
+        }
+        const details = resign
+          ? [
+            "로그인할 수 없게 되고, 조직도와 결재자 목록에서 빠집니다.",
+            "휴가 기록과 결재 문서는 지우지 않고 남겨 둡니다.",
+            info.waitingApprovals ? `이 사람이 결재할 차례인 문서가 ${info.waitingApprovals}건 있습니다. 퇴사 후에는 관리자가 취소하고 다시 올려야 합니다.` : "",
+            info.ownPending ? `이 사람이 올린 문서 중 결재가 끝나지 않은 문서가 ${info.ownPending}건 있습니다.` : "",
+            "나중에 관리자 화면 구성원 탭에서 재직으로 되돌릴 수 있습니다.",
+          ].filter(Boolean)
+          : ["다시 로그인할 수 있고, 조직도와 결재자 목록에 다시 보입니다."];
+        const ok = await confirmBox(
+          resign ? `${m.name}님을 퇴사 처리할까요?` : `${m.name}님을 재직으로 되돌릴까요?`,
+          resign ? "퇴사 처리" : "되돌리기",
+          resign,
+          details,
+        );
+        if (!ok) return;
+        busy(statusButton, async () => {
+          const next = await ctx.api.rpc("admin_set_member_active", { p_id: m.id, p_active: !resign });
+          close();
+          toast(resign ? `${m.name}님을 퇴사 처리했습니다.` : `${m.name}님을 재직으로 되돌렸습니다.`);
+          onSaved(next);
+        });
+      });
+    }
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const fd = new FormData(form);
@@ -73,7 +116,7 @@ export function openMemberForm(ctx, data, member, onSaved) {
           next = await ctx.api.rpc("admin_overview");
           toast(`${params.p_name}님을 추가했습니다.`);
         } else {
-          next = await ctx.api.rpc("admin_save_member", { p_id: m.id, ...params, p_active: fd.get("active") === "on" });
+          next = await ctx.api.rpc("admin_save_member", { p_id: m.id, ...params, p_active: m.active });
           if (server && !m.hasLogin && fd.get("password")) {
             await ctx.api.accountCall("create_login", { memberId: m.id, email: params.p_email, password: fd.get("password") });
             next = await ctx.api.rpc("admin_overview");

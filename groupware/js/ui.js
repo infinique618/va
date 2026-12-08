@@ -94,13 +94,16 @@ export async function busy(button, task) {
   }
 }
 
-// 확인 창 (브라우저 기본 confirm 대신)
-export function confirmBox(message, okLabel = "확인", danger = false) {
+// 확인 창 (브라우저 기본 confirm 대신). details에 안내 문장 목록을 넣으면 아래에 함께 보여 줍니다.
+export function confirmBox(message, okLabel = "확인", danger = false, details = []) {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "modal";
     dialog.innerHTML = `
-      <div class="modal-body"><p>${esc(message)}</p></div>
+      <div class="modal-body">
+        <p class="confirm-title">${esc(message)}</p>
+        ${details.length ? `<ul class="plan-list confirm-list">${details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+      </div>
       <div class="modal-foot">
         <button class="btn ghost" type="button" data-no>취소</button>
         <button class="btn ${danger ? "danger" : ""}" type="button" data-yes>${esc(okLabel)}</button>
