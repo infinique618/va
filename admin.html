@@ -57,33 +57,15 @@
       <section class="admin-card" id="policyCard">
         <div class="admin-head">
           <h2>연차 기준 설정</h2>
-          <p class="admin-desc">신청 페이지의 연차 일수와 사용 한도는 이 설정으로 계산됩니다. 직원 화면에는 계산 결과만 보이고, 기준과 입사일은 보이지 않습니다.</p>
+          <p class="admin-desc">연차 일수와 기간은 관리자가 정합니다. 신청 페이지의 잔여 일수와 사용 한도는 이 설정으로 계산되고, 직원 화면에는 계산 결과만 보입니다.</p>
         </div>
         <form id="policyForm">
-          <fieldset class="policy-options">
-            <legend class="sr-only">연차 계산 방식</legend>
-            <label class="policy-option">
-              <input type="radio" name="policyMode" value="legal" />
-              <span class="policy-name">법정 기준</span>
-              <span class="policy-desc">상시 근로자 5인 이상 사업장. 근로기준법 제60조에 따라 입사일 기준으로 계산합니다.</span>
-            </label>
-            <label class="policy-option">
-              <input type="radio" name="policyMode" value="company" />
-              <span class="policy-name">회사 기준</span>
-              <span class="policy-desc">상시 근로자 5인 미만 사업장 등. 관리자가 정한 일수로 계산합니다.</span>
-            </label>
-          </fieldset>
-
-          <label class="check-field" data-show="legal">
-            <input type="checkbox" id="allowAdvanceInput" />
-            <span>입사 1년 미만 선사용 허용<small>체크하면 첫해 11일 안에서 아직 생기지 않은 연차도 미리 쓸 수 있습니다. 체크하지 않으면 매월 1일씩 생긴 만큼만 쓸 수 있습니다.</small></span>
-          </label>
           <div class="policy-fields">
             <label class="field">
-              <span id="maxDaysLabel">기본 연차 일수</span>
+              <span>기본 연차 일수</span>
               <input class="text-input days-input" id="maxDaysInput" type="number" min="0" max="60" step="1" inputmode="numeric" required />
             </label>
-            <label class="field" data-show="company">
+            <label class="field">
               <span>연차 기간</span>
               <select class="text-input" id="yearBasisInput">
                 <option value="calendar">1. 1.~12. 31. (회계연도)</option>
@@ -102,7 +84,7 @@
           <p class="admin-desc" id="memberDesc">재직 중인 사람만 신청 페이지에 보입니다. 뺀 사람의 휴가 기록은 지우지 않고 남겨 둡니다.</p>
         </div>
         <div class="table-scroll">
-          <table class="info-table admin-table">
+          <table class="info-table admin-table with-days">
             <thead>
               <tr>
                 <th>순서</th>

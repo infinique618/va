@@ -15,12 +15,9 @@ const addHire = document.getElementById("addHire");
 const addDays = document.getElementById("addDays");
 const policyForm = document.getElementById("policyForm");
 const maxDaysInput = document.getElementById("maxDaysInput");
-const maxDaysLabel = document.getElementById("maxDaysLabel");
 const yearBasisInput = document.getElementById("yearBasisInput");
-const allowAdvanceInput = document.getElementById("allowAdvanceInput");
 const policySave = document.getElementById("policySave");
 const policyHint = document.getElementById("policyHint");
-const memberTable = document.querySelector(".admin-table");
 const pinForm = document.getElementById("pinForm");
 const lockButton = document.getElementById("lockButton");
 const statusEl = document.getElementById("status");
@@ -68,10 +65,10 @@ policyForm.addEventListener("submit", async (event) => {
   await run(async () => {
     policy = await rpc("vacation_admin_save_settings", {
       p_pin: pin,
-      p_mode: draft.mode,
+      p_mode: "company",
       p_year_basis: draft.yearBasis,
       p_max_days: draft.maxDays,
-      p_allow_advance: draft.allowAdvance,
+      p_allow_advance: false,
     });
     renderPolicy();
     render();
@@ -80,46 +77,28 @@ policyForm.addEventListener("submit", async (event) => {
 });
 
 function readPolicyForm() {
-  const checked = policyForm.querySelector('input[name="policyMode"]:checked');
   return {
-    mode: checked ? checked.value : "legal",
     yearBasis: yearBasisInput.value,
     maxDays: parseDays(maxDaysInput.value, false),
-    allowAdvance: allowAdvanceInput.checked,
   };
 }
 
 function renderPolicy() {
   if (!policy) return;
-  policyForm.querySelectorAll('input[name="policyMode"]').forEach((input) => {
-    input.checked = input.value === policy.mode;
-  });
   maxDaysInput.value = String(policy.maxDays);
   yearBasisInput.value = policy.yearBasis;
-  allowAdvanceInput.checked = Boolean(policy.allowAdvance);
   syncPolicyForm();
 }
 
 function syncPolicyForm() {
   const draft = readPolicyForm();
-  const company = draft.mode === "company";
-  policyForm.querySelectorAll("[data-show]").forEach((el) => {
-    el.hidden = el.dataset.show !== draft.mode;
-  });
-  maxDaysLabel.textContent = company ? "기본 연차 일수" : "입사일 없는 사람 연차 일수";
   const days = draft.maxDays === undefined ? "N" : draft.maxDays;
-  if (!company) {
-    policyHint.textContent = `입사일이 있는 사람은 근속 기간에 따라 입사일부터 1년 단위로 계산합니다(1년 미만 최대 11일, 1년 이상 15일부터 최대 25일). 입사일이 없는 사람은 1. 1.~12. 31. 기준 연 ${days}일로 계산합니다.`;
-  } else if (draft.yearBasis === "hire") {
+  if (draft.yearBasis === "hire") {
     policyHint.textContent = `입사일마다 연 ${days}일이 새로 생기고 1년 뒤 남은 연차가 소멸합니다. 입사일이 없는 사람은 1. 1.~12. 31. 기준으로 계산합니다. 사람마다 다르게 주려면 아래 인원 관리의 연차 일수에 입력하세요.`;
   } else {
     policyHint.textContent = `매년 1. 1.에 연 ${days}일이 생기고 12. 31.에 남은 연차가 소멸합니다. 사람마다 다르게 주려면 아래 인원 관리의 연차 일수에 입력하세요.`;
   }
-  const same = policy
-    && draft.mode === policy.mode
-    && draft.yearBasis === policy.yearBasis
-    && draft.maxDays === policy.maxDays
-    && draft.allowAdvance === Boolean(policy.allowAdvance);
+  const same = policy && draft.yearBasis === policy.yearBasis && draft.maxDays === policy.maxDays;
   policySave.disabled = Boolean(same) || draft.maxDays === undefined;
 }
 
@@ -129,10 +108,6 @@ function parseDays(value, allowEmpty = true) {
   if (!text) return allowEmpty ? null : undefined;
   const number = Number(text);
   return Number.isInteger(number) && number >= 0 && number <= 60 ? number : undefined;
-}
-
-function companyMode() {
-  return Boolean(policy && policy.mode === "company");
 }
 
 pinForm.addEventListener("submit", async (event) => {
@@ -279,12 +254,7 @@ async function run(task, silent = false) {
 }
 
 function render() {
-  const company = companyMode();
   const defaultDays = policy ? policy.maxDays : "";
-  memberTable.classList.toggle("with-days", company);
-  addForm.querySelectorAll(".days-col").forEach((el) => {
-    el.hidden = !company;
-  });
   addDays.placeholder = `기본 ${defaultDays}일`;
   const active = members.filter((member) => member.active);
   memberBody.innerHTML = members.map((member) => {
