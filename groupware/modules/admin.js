@@ -1,4 +1,4 @@
-// 관리자: 회사·연차 기준, 구성원, 부서·쉬는 날, 변경 기록, 연차 법령 안내
+// 관리자: 회사·연차 기준, 구성원, 부서·쉬는 날, 변경 기록
 // 최고 관리자·관리자만 메뉴가 보이고, 서버 함수도 같은 권한을 다시 확인합니다.
 import { esc, days, fullDate, dateTime, empty, busy, toast, confirmBox, openModal, roleBadge, icon } from "../js/ui.js";
 
@@ -7,7 +7,6 @@ const TABS = [
   { id: "members", label: "구성원" },
   { id: "org", label: "부서·쉬는 날" },
   { id: "logs", label: "변경 기록" },
-  { id: "law", label: "연차 법령 안내" },
 ];
 
 const ROLES = { owner: "최고 관리자", admin: "관리자", manager: "결재권자", member: "구성원" };
@@ -38,7 +37,7 @@ function draw(el, ctx, tab, data) {
   });
   const body = el.querySelector("#tabBody");
   const redraw = (next) => draw(el, ctx, tab, next);
-  ({ policy: drawPolicy, members: drawMembers, org: drawOrg, logs: drawLogs, law: drawLaw })[tab](body, ctx, data, redraw);
+  ({ policy: drawPolicy, members: drawMembers, org: drawOrg, logs: drawLogs })[tab](body, ctx, data, redraw);
 }
 
 /* 회사·연차 기준 */
@@ -50,17 +49,9 @@ function drawPolicy(body, ctx, data, redraw) {
       <section class="card">
         <div class="card-head"><h2>연차 기준</h2><p>직원 화면에는 계산 결과만 보입니다.</p></div>
         <form class="form" id="policyForm">
-          <div class="options">
-            <label class="option"><input type="radio" name="mode" value="legal" ${p.mode === "legal" ? "checked" : ""} /><strong>법정 기준</strong>
-              <small>상시 근로자 5인 이상. 근로기준법 제60조에 따라 입사일 기준으로 계산합니다.</small></label>
-            <label class="option"><input type="radio" name="mode" value="company" ${p.mode === "company" ? "checked" : ""} /><strong>회사 기준</strong>
-              <small>상시 근로자 5인 미만 등. 회사가 정한 일수로 계산합니다.</small></label>
-          </div>
-          <label class="check" data-show="legal"><input type="checkbox" name="allowAdvance" ${p.allowAdvance ? "checked" : ""} />
-            <span>입사 1년 미만 선사용 허용<small>체크하면 첫해 11일 안에서 아직 생기지 않은 연차도 미리 쓸 수 있습니다.</small></span></label>
           <div class="form-row">
-            <label class="field"><span id="daysLabel">기본 연차 일수</span><input class="input" name="defaultDays" type="number" min="0" max="60" step="1" value="${esc(p.defaultDays)}" required /></label>
-            <label class="field" data-show="company"><span>연차 기간</span>
+            <label class="field"><span>기본 연차 일수</span><input class="input" name="defaultDays" type="number" min="0" max="60" step="1" value="${esc(p.defaultDays)}" required /></label>
+            <label class="field"><span>연차 기간</span>
               <select class="select" name="yearBasis">
                 <option value="calendar" ${p.yearBasis === "calendar" ? "selected" : ""}>1. 1.~12. 31. (회계연도)</option>
                 <option value="hire" ${p.yearBasis === "hire" ? "selected" : ""}>입사일부터 1년</option>
@@ -82,19 +73,15 @@ function drawPolicy(body, ctx, data, redraw) {
   const form = body.querySelector("#policyForm");
   const read = () => {
     const fd = new FormData(form);
-    return { mode: fd.get("mode"), yearBasis: fd.get("yearBasis"), allowAdvance: fd.get("allowAdvance") === "on", defaultDays: Number(fd.get("defaultDays")) };
+    return { yearBasis: fd.get("yearBasis"), defaultDays: Number(fd.get("defaultDays")) };
   };
   const sync = () => {
     const v = read();
-    form.querySelectorAll("[data-show]").forEach((node) => { node.hidden = node.dataset.show !== v.mode; });
-    body.querySelector("#daysLabel").textContent = v.mode === "company" ? "기본 연차 일수" : "입사일 없는 사람 연차 일수";
     const n = Number.isFinite(v.defaultDays) ? v.defaultDays : "N";
-    body.querySelector("#policyHint").textContent = v.mode === "legal"
-      ? `입사일이 있는 사람은 입사일부터 1년 단위로 계산합니다(1년 미만 최대 11일, 1년 이상 15일부터 최대 25일). 입사일이 없는 사람은 1. 1.~12. 31. 기준 연 ${n}일입니다.`
-      : v.yearBasis === "hire"
-        ? `입사일마다 연 ${n}일이 새로 생기고 1년 뒤 남은 연차가 소멸합니다. 사람마다 다르게 주려면 구성원 탭에서 연차 일수를 입력하세요.`
-        : `매년 1. 1.에 연 ${n}일이 생기고 12. 31.에 남은 연차가 소멸합니다. 사람마다 다르게 주려면 구성원 탭에서 연차 일수를 입력하세요.`;
-    body.querySelector("#policySave").disabled = v.mode === p.mode && v.yearBasis === p.yearBasis && v.allowAdvance === Boolean(p.allowAdvance) && v.defaultDays === Number(p.defaultDays);
+    body.querySelector("#policyHint").textContent = v.yearBasis === "hire"
+      ? `입사일마다 연 ${n}일이 새로 생기고 1년 뒤 남은 연차가 소멸합니다. 입사일이 없는 사람은 1. 1.~12. 31. 기준입니다. 사람마다 다르게 주려면 구성원 탭에서 연차 일수를 입력하세요.`
+      : `매년 1. 1.에 연 ${n}일이 생기고 12. 31.에 남은 연차가 소멸합니다. 사람마다 다르게 주려면 구성원 탭에서 연차 일수를 입력하세요.`;
+    body.querySelector("#policySave").disabled = v.yearBasis === p.yearBasis && v.defaultDays === Number(p.defaultDays);
   };
   form.addEventListener("input", sync);
   form.addEventListener("change", sync);
@@ -122,7 +109,6 @@ function drawPolicy(body, ctx, data, redraw) {
 /* 구성원 */
 
 function drawMembers(body, ctx, data, redraw) {
-  const company = data.policy.mode === "company";
   const deptName = (id) => (data.departments.find((d) => d.id === id) || {}).name || "-";
   body.innerHTML = `
     <section class="card">
@@ -131,12 +117,12 @@ function drawMembers(body, ctx, data, redraw) {
         <button class="btn" type="button" id="addMember">${icon("plus", 16)}구성원 추가</button>
       </div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>이름</th><th>부서</th><th>직급</th><th>권한</th><th>입사일</th>${company ? "<th>연차 일수</th>" : ""}<th>잔여 연차</th><th>로그인</th><th>상태</th><th>관리</th></tr></thead>
+        <thead><tr><th>이름</th><th>부서</th><th>직급</th><th>권한</th><th>입사일</th><th>연차 일수</th><th>잔여 연차</th><th>로그인</th><th>상태</th><th>관리</th></tr></thead>
         <tbody>${data.members.map((m) => `
           <tr class="${m.active ? "" : "muted"}">
             <td><strong>${esc(m.name)}</strong></td><td>${esc(deptName(m.departmentId))}</td><td>${esc(m.position || "-")}</td>
             <td>${roleBadge(m.role, m.roleLabel) || esc(m.roleLabel)}</td><td>${esc(m.hireDate ? fullDate(m.hireDate) : "-")}</td>
-            ${company ? `<td>${esc(m.leaveDays === null || m.leaveDays === undefined ? `기본 ${data.policy.defaultDays}일` : days(m.leaveDays))}</td>` : ""}
+            <td>${esc(m.leaveDays === null || m.leaveDays === undefined ? `기본 ${data.policy.defaultDays}일` : days(m.leaveDays))}</td>
             <td>${m.balance ? `${esc(days(m.balance.remaining))} / ${esc(days(m.balance.total))}` : "-"}</td>
             <td>${m.hasLogin ? "있음" : "없음"}</td>
             <td><span class="badge ${m.active ? "approved" : ""}">${m.active ? "재직" : "퇴사"}</span></td>
@@ -162,7 +148,6 @@ function memberForm(ctx, data, member, redraw) {
     { value: "manager", label: "결재권자" },
     { value: "member", label: "구성원" },
   ].filter((r) => (!r.ownerOnly || owner || r.value === m.role) && !(isNew && r.hideOnNew));
-  const company = data.policy.mode === "company";
   const server = ctx.mode === "server";
 
   openModal(isNew ? "구성원 추가" : `${m.name} 수정`, `
@@ -185,7 +170,7 @@ function memberForm(ctx, data, member, redraw) {
           </select><small>결재권자 이상만 결재선에 넣을 수 있습니다.</small></label>
           <label class="field"><span>입사일</span><input class="input" name="hire" type="date" value="${esc(m.hireDate || "")}" /></label>
         </div>
-        ${company ? `<label class="field"><span>연차 일수</span><input class="input" name="leaveDays" type="number" min="0" max="60" step="1" value="${m.leaveDays ?? ""}" placeholder="비우면 기본 ${esc(data.policy.defaultDays)}일" /></label>` : ""}
+        <label class="field"><span>연차 일수</span><input class="input" name="leaveDays" type="number" min="0" max="60" step="1" value="${m.leaveDays ?? ""}" placeholder="비우면 기본 ${esc(data.policy.defaultDays)}일" /></label>
         ${isNew && server ? `<label class="field"><span>처음 비밀번호 (8자 이상)</span><input class="input" name="password" type="password" minlength="8" autocomplete="new-password" required /><small>구성원이 처음 로그인한 뒤 내 정보에서 바꿉니다.</small></label>` : ""}
         ${isNew && !server ? `<p class="notice">데모 모드에서는 로그인 계정이 자동으로 생깁니다. 로그인 화면의 사용자 목록에 추가됩니다.</p>` : ""}
         ${!isNew && server && !m.hasLogin ? `<label class="field"><span>로그인 계정 만들기 (처음 비밀번호)</span><input class="input" name="password" type="password" minlength="8" autocomplete="new-password" /><small>입력하면 위 이메일로 로그인 계정을 만듭니다.</small></label>` : ""}
@@ -205,7 +190,7 @@ function memberForm(ctx, data, member, redraw) {
         p_position: fd.get("position") || null,
         p_role: fd.get("role"),
         p_hire: fd.get("hire") || null,
-        p_leave_days: leaveDays === null || leaveDays === "" ? (company ? null : m.leaveDays ?? null) : Number(leaveDays),
+        p_leave_days: leaveDays === null || leaveDays === "" ? null : Number(leaveDays),
       };
       busy(form.querySelector("button[type=submit]"), async () => {
         let next;
@@ -336,7 +321,7 @@ function drawLogs(body, ctx, data) {
 function summary(detail) {
   if (!detail || typeof detail !== "object") return "";
   if (detail.title) return detail.comment ? `${detail.title} · 의견: ${detail.comment}` : detail.title;
-  if (detail.mode) return `${detail.mode === "legal" ? "법정 기준" : "회사 기준"} · 기본 ${detail.defaultDays}일${detail.allowAdvance ? " · 선사용 허용" : ""}`;
+  if (detail.yearBasis) return `기본 ${detail.defaultDays}일 · ${detail.yearBasis === "hire" ? "입사일부터 1년" : "1. 1.~12. 31."}`;
   const parts = [];
   if (detail.name) parts.push(detail.name);
   if (detail.role) parts.push(`권한 ${ROLES[detail.role] || detail.role}`);
@@ -344,35 +329,4 @@ function summary(detail) {
   if (detail.hireChanged) parts.push("입사일 변경");
   if (detail.leaveDaysChanged) parts.push("연차 일수 변경");
   return parts.join(" · ");
-}
-
-/* 연차 법령 안내 */
-
-function drawLaw(body) {
-  body.innerHTML = `
-    <section class="card">
-      <div class="card-head"><h2>연차 법령 안내</h2><p>근로기준법 제60조 · 관리자만 보는 내용입니다</p></div>
-      <div class="grid grid-2" style="align-items:start">
-        <div class="table-wrap"><table class="table">
-          <thead><tr><th>근속 기간</th><th>연차</th><th>사용 기한</th></tr></thead>
-          <tbody>
-            <tr><td>1년 미만</td><td>매월 개근 시 1일, 최대 11일</td><td>입사 1년이 되는 날까지</td></tr>
-            <tr><td>1년 이상</td><td>15일</td><td>생긴 날부터 1년</td></tr>
-            <tr><td>3년 이상</td><td>16일, 이후 2년마다 1일 추가</td><td>생긴 날부터 1년</td></tr>
-            <tr><td>최대</td><td>25일</td><td>생긴 날부터 1년</td></tr>
-          </tbody>
-        </table></div>
-        <ul class="rules">
-          <li>상시 근로자 5인 이상 사업장은 위 기준이 법정 최소입니다. 1년 이상 근무하고 출근율이 80% 이상이면 15일이 생깁니다.</li>
-          <li>상시 근로자 5인 미만 사업장은 연차 규정이 적용되지 않습니다. 회사 기준으로 일수를 정해 운영할 수 있습니다.</li>
-          <li>상시 근로자 수는 대표를 빼고, 정규직·계약직·단시간 근로자를 모두 포함해 셉니다.</li>
-          <li>15일은 입사 1년을 채우고 그 다음 날에도 재직 중일 때 생깁니다. 1년 미만 기간에 생긴 연차와는 별개입니다.</li>
-          <li>쓰지 않은 연차는 사용 기한이 지나면 소멸합니다. 회사가 사용 촉진 절차를 거치지 않았다면 남은 일수만큼 수당을 지급해야 합니다.</li>
-          <li>주말과 법정 공휴일은 연차에서 차감되지 않습니다.</li>
-          <li>연차는 근로자가 원하는 날에 쓰는 것이 원칙입니다. 회사는 업무에 큰 지장이 있을 때만 날짜를 조정할 수 있습니다.</li>
-          <li>법정 기준 계산은 매월 개근을 가정합니다. 출근율 80% 미만 등 예외는 반영하지 않습니다.</li>
-        </ul>
-      </div>
-      <p class="footnote">※ 2026. 12. 기준 근로기준법 내용입니다. 5인 미만 사업장 적용 확대 등 법 개정에 따라 달라질 수 있습니다.</p>
-    </section>`;
 }

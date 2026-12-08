@@ -1,5 +1,5 @@
 // 근태·휴가: 연차 현황, 휴가 신청(결재 연결), 내 신청 내역
-// 신청 규칙(잔여 일수, 입사 1년 미만 월별 발생, 겹침)은 모두 서버 함수 leave_request가 확인합니다.
+// 신청 규칙(잔여 일수, 입사일 이전, 겹침)은 모두 서버 함수 leave_request가 확인합니다.
 // 화면은 같은 함수를 미리보기(p_dry_run)로 불러 결과를 먼저 보여 줍니다.
 import { esc, days, dateRange, fullDate, statusBadge, empty, busy, toast, approverPicker, todayKey } from "../js/ui.js";
 
@@ -44,7 +44,6 @@ export async function render(el, ctx) {
           <dl class="kv" style="margin-top:16px">
             <dt>연차 기간</dt><dd>${esc(b.basis === "hire" ? `${fullDate(b.start)}~${fullDate(b.end)}` : `${String(b.start).slice(0, 4)}년 (1. 1.~12. 31.)`)}</dd>
             <dt>사용·신청</dt><dd>${esc(days(b.used))} <small style="color:var(--ink-3)">(승인 대기 포함)</small></dd>
-            ${b.accrued !== null && b.accrued !== undefined ? `<dt>생긴 연차</dt><dd>${esc(days(b.accrued))} <small style="color:var(--ink-3)">입사 1년 미만, 매월 1일</small></dd>` : ""}
           </dl>
           <p class="notice" style="margin-top:16px">연차 기간이 끝나면 남은 연차는 소멸하고 새 연차가 생깁니다. 연차가 다르게 보이면 관리자에게 알려 주세요.</p>
         ` : empty("연차 정보가 없습니다.")}
