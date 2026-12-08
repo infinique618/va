@@ -43,7 +43,7 @@
 
     <section class="admin-card" id="loginCard" hidden>
       <h2>관리자 확인</h2>
-      <p class="admin-desc">관리자 비밀번호를 입력하면 인원을 추가하거나 뺄 수 있습니다.</p>
+      <p class="admin-desc">관리자 비밀번호를 입력하면 연차 기준을 정하고 인원을 추가하거나 뺄 수 있습니다.</p>
       <form class="admin-form" id="loginForm">
         <label class="field">
           <span>관리자 비밀번호</span>
@@ -54,10 +54,108 @@
     </section>
 
     <div id="adminArea" hidden>
+      <section class="admin-card" id="policyCard">
+        <div class="admin-head">
+          <h2>연차 기준 설정</h2>
+          <p class="admin-desc">신청 페이지의 연차 일수와 사용 한도는 이 설정으로 계산됩니다. 직원 화면에는 계산 결과만 보이고, 기준과 입사일은 보이지 않습니다.</p>
+        </div>
+        <form id="policyForm">
+          <fieldset class="policy-options">
+            <legend class="sr-only">연차 계산 방식</legend>
+            <label class="policy-option">
+              <input type="radio" name="policyMode" value="legal" />
+              <span class="policy-name">법정 기준</span>
+              <span class="policy-desc">상시 근로자 5인 이상 사업장. 근로기준법 제60조에 따라 입사일 기준으로 계산합니다.</span>
+            </label>
+            <label class="policy-option">
+              <input type="radio" name="policyMode" value="company" />
+              <span class="policy-name">회사 기준</span>
+              <span class="policy-desc">상시 근로자 5인 미만 사업장 등. 관리자가 정한 일수로 계산합니다.</span>
+            </label>
+          </fieldset>
+
+          <label class="check-field" data-show="legal">
+            <input type="checkbox" id="allowAdvanceInput" />
+            <span>입사 1년 미만 선사용 허용<small>체크하면 첫해 11일 안에서 아직 생기지 않은 연차도 미리 쓸 수 있습니다. 체크하지 않으면 매월 1일씩 생긴 만큼만 쓸 수 있습니다.</small></span>
+          </label>
+          <div class="policy-fields">
+            <label class="field">
+              <span id="maxDaysLabel">기본 연차 일수</span>
+              <input class="text-input days-input" id="maxDaysInput" type="number" min="0" max="60" step="1" inputmode="numeric" required />
+            </label>
+            <label class="field" data-show="company">
+              <span>연차 기간</span>
+              <select class="text-input" id="yearBasisInput">
+                <option value="calendar">1. 1.~12. 31. (회계연도)</option>
+                <option value="hire">입사일부터 1년</option>
+              </select>
+            </label>
+            <button class="primary-button" type="submit" id="policySave" disabled>저장</button>
+          </div>
+          <p class="policy-hint" id="policyHint"></p>
+        </form>
+      </section>
+
+      <details class="info-panel" id="rulesPanel">
+        <summary class="panel-head">
+          <div class="panel-title"><h2>연차 법령 안내</h2><span class="panel-sub">근로기준법 제60조 · 관리자만 보는 내용입니다</span></div>
+          <svg class="panel-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="panel-body">
+          <div class="rules-grid">
+            <div class="table-scroll">
+              <table class="info-table rules-table">
+                <thead>
+                  <tr>
+                    <th>근속 기간</th>
+                    <th>연차</th>
+                    <th>사용 기한</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1년 미만</td>
+                    <td>매월 개근 시 1일, 최대 11일</td>
+                    <td>입사 1년이 되는 날까지</td>
+                  </tr>
+                  <tr>
+                    <td>1년 이상</td>
+                    <td>15일</td>
+                    <td>생긴 날부터 1년</td>
+                  </tr>
+                  <tr>
+                    <td>3년 이상</td>
+                    <td>16일, 이후 2년마다 1일 추가</td>
+                    <td>생긴 날부터 1년</td>
+                  </tr>
+                  <tr>
+                    <td>최대</td>
+                    <td>25일</td>
+                    <td>생긴 날부터 1년</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="rules-list">
+              <li>상시 근로자 5인 이상 사업장은 위 기준이 법정 최소입니다. 1년 이상 근무하고 출근율이 80% 이상이면 15일이 생깁니다.</li>
+              <li>상시 근로자 5인 미만 사업장은 연차 규정이 적용되지 않습니다. 회사 기준으로 일수를 정해 운영할 수 있습니다.</li>
+              <li>상시 근로자 수는 대표를 빼고, 정규직·계약직·단시간 근로자를 모두 포함해 셉니다.</li>
+              <li>15일은 입사 1년을 채우고 그 다음 날에도 재직 중일 때 생깁니다. 1년 미만 기간에 생긴 연차와는 별개입니다.</li>
+              <li>쓰지 않은 연차는 사용 기한이 지나면 소멸합니다. 회사가 사용 촉진 절차를 거치지 않았다면 남은 일수만큼 수당을 지급해야 합니다.</li>
+              <li>주말과 법정 공휴일은 연차에서 차감되지 않습니다.</li>
+              <li>연차는 근로자가 원하는 날에 쓰는 것이 원칙입니다. 회사는 업무에 큰 지장이 있을 때만 날짜를 조정할 수 있습니다.</li>
+              <li>법정 기준 계산은 매월 개근을 가정합니다. 출근율 80% 미만 등 예외는 반영하지 않습니다.</li>
+            </ul>
+          </div>
+          <p class="panel-note">※ 2026. 12. 기준 근로기준법 내용입니다. 5인 미만 사업장 적용 확대 등 법 개정에 따라 달라질 수 있습니다.</p>
+        </div>
+      </details>
+
       <section class="admin-card">
         <div class="admin-head">
           <h2>인원 관리</h2>
-          <p class="admin-desc">재직 중인 사람만 신청 페이지에 보입니다. 뺀 사람의 휴가 기록은 지우지 않고 남겨 둡니다.</p>
+          <p class="admin-desc" id="memberDesc">재직 중인 사람만 신청 페이지에 보입니다. 뺀 사람의 휴가 기록은 지우지 않고 남겨 둡니다.</p>
         </div>
         <div class="table-scroll">
           <table class="info-table admin-table">
@@ -67,6 +165,7 @@
                 <th>이름</th>
                 <th>색상</th>
                 <th>입사일</th>
+                <th class="days-col">연차 일수</th>
                 <th>휴가 기록</th>
                 <th>상태</th>
                 <th>관리</th>
@@ -91,6 +190,10 @@
           <label class="field">
             <span>입사일</span>
             <input class="text-input" id="addHire" type="date" />
+          </label>
+          <label class="field days-col">
+            <span>연차 일수</span>
+            <input class="text-input days-input" id="addDays" type="number" min="0" max="60" step="1" inputmode="numeric" />
           </label>
           <button class="primary-button" type="submit">추가</button>
         </form>

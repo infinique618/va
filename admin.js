@@ -12,12 +12,22 @@ const addForm = document.getElementById("addForm");
 const addName = document.getElementById("addName");
 const addColor = document.getElementById("addColor");
 const addHire = document.getElementById("addHire");
+const addDays = document.getElementById("addDays");
+const policyForm = document.getElementById("policyForm");
+const maxDaysInput = document.getElementById("maxDaysInput");
+const maxDaysLabel = document.getElementById("maxDaysLabel");
+const yearBasisInput = document.getElementById("yearBasisInput");
+const allowAdvanceInput = document.getElementById("allowAdvanceInput");
+const policySave = document.getElementById("policySave");
+const policyHint = document.getElementById("policyHint");
+const memberTable = document.querySelector(".admin-table");
 const pinForm = document.getElementById("pinForm");
 const lockButton = document.getElementById("lockButton");
 const statusEl = document.getElementById("status");
 
 let pin = "";
 let members = [];
+let policy = null;
 let busy = false;
 
 loginForm.addEventListener("submit", (event) => {
@@ -29,13 +39,101 @@ addForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = addName.value.trim();
   if (!name) return;
-  const ok = await saveMember(null, name, addColor.value, addHire.value || null, true, `${name}님을 추가했습니다.`);
+  const days = parseDays(addDays.value);
+  if (days === undefined) {
+    setStatus("연차 일수는 0일부터 60일까지 숫자로 입력해주세요.", "error");
+    return;
+  }
+  const ok = await saveMember(null, name, addColor.value, addHire.value || null, true, days, `${name}님을 추가했습니다.`);
   if (ok) {
     addName.value = "";
     addHire.value = "";
+    addDays.value = "";
     addColor.value = nextColor();
   }
 });
+
+/* 연차 기준 설정 */
+
+policyForm.addEventListener("input", syncPolicyForm);
+policyForm.addEventListener("change", syncPolicyForm);
+
+policyForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const draft = readPolicyForm();
+  if (draft.maxDays === undefined) {
+    setStatus("연차 일수는 0일부터 60일까지 숫자로 입력해주세요.", "error");
+    return;
+  }
+  await run(async () => {
+    policy = await rpc("vacation_admin_save_settings", {
+      p_pin: pin,
+      p_mode: draft.mode,
+      p_year_basis: draft.yearBasis,
+      p_max_days: draft.maxDays,
+      p_allow_advance: draft.allowAdvance,
+    });
+    renderPolicy();
+    render();
+    setStatus("연차 기준을 저장했습니다. 신청 페이지에 바로 반영됩니다.", "success");
+  });
+});
+
+function readPolicyForm() {
+  const checked = policyForm.querySelector('input[name="policyMode"]:checked');
+  return {
+    mode: checked ? checked.value : "legal",
+    yearBasis: yearBasisInput.value,
+    maxDays: parseDays(maxDaysInput.value, false),
+    allowAdvance: allowAdvanceInput.checked,
+  };
+}
+
+function renderPolicy() {
+  if (!policy) return;
+  policyForm.querySelectorAll('input[name="policyMode"]').forEach((input) => {
+    input.checked = input.value === policy.mode;
+  });
+  maxDaysInput.value = String(policy.maxDays);
+  yearBasisInput.value = policy.yearBasis;
+  allowAdvanceInput.checked = Boolean(policy.allowAdvance);
+  syncPolicyForm();
+}
+
+function syncPolicyForm() {
+  const draft = readPolicyForm();
+  const company = draft.mode === "company";
+  policyForm.querySelectorAll("[data-show]").forEach((el) => {
+    el.hidden = el.dataset.show !== draft.mode;
+  });
+  maxDaysLabel.textContent = company ? "기본 연차 일수" : "입사일 없는 사람 연차 일수";
+  const days = draft.maxDays === undefined ? "N" : draft.maxDays;
+  if (!company) {
+    policyHint.textContent = `입사일이 있는 사람은 근속 기간에 따라 입사일부터 1년 단위로 계산합니다(1년 미만 최대 11일, 1년 이상 15일부터 최대 25일). 입사일이 없는 사람은 1. 1.~12. 31. 기준 연 ${days}일로 계산합니다.`;
+  } else if (draft.yearBasis === "hire") {
+    policyHint.textContent = `입사일마다 연 ${days}일이 새로 생기고 1년 뒤 남은 연차가 소멸합니다. 입사일이 없는 사람은 1. 1.~12. 31. 기준으로 계산합니다. 사람마다 다르게 주려면 아래 인원 관리의 연차 일수에 입력하세요.`;
+  } else {
+    policyHint.textContent = `매년 1. 1.에 연 ${days}일이 생기고 12. 31.에 남은 연차가 소멸합니다. 사람마다 다르게 주려면 아래 인원 관리의 연차 일수에 입력하세요.`;
+  }
+  const same = policy
+    && draft.mode === policy.mode
+    && draft.yearBasis === policy.yearBasis
+    && draft.maxDays === policy.maxDays
+    && draft.allowAdvance === Boolean(policy.allowAdvance);
+  policySave.disabled = Boolean(same) || draft.maxDays === undefined;
+}
+
+// 빈 값은 null(기본값 사용), 0~60 정수가 아니면 undefined
+function parseDays(value, allowEmpty = true) {
+  const text = String(value ?? "").trim();
+  if (!text) return allowEmpty ? null : undefined;
+  const number = Number(text);
+  return Number.isInteger(number) && number >= 0 && number <= 60 ? number : undefined;
+}
+
+function companyMode() {
+  return Boolean(policy && policy.mode === "company");
+}
 
 pinForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -62,6 +160,7 @@ lockButton.addEventListener("click", () => {
   pin = "";
   remember("");
   members = [];
+  policy = null;
   memberBody.innerHTML = "";
   adminArea.hidden = true;
   loginCard.hidden = false;
@@ -118,19 +217,25 @@ setupForm.addEventListener("submit", async (event) => {
 
 async function login(value, silent) {
   await run(async () => {
-    members = await rpc("vacation_admin_list", { p_pin: value });
+    const [list, settings] = await Promise.all([
+      rpc("vacation_admin_list", { p_pin: value }),
+      rpc("vacation_admin_settings", { p_pin: value }),
+    ]);
+    members = list;
+    policy = settings;
     pin = value;
     remember(pin);
     loginCard.hidden = true;
     adminArea.hidden = false;
     lockButton.hidden = false;
     addColor.value = nextColor();
+    renderPolicy();
     render();
     if (!silent) setStatus("관리자 화면을 열었습니다.", "success");
   }, silent);
 }
 
-async function saveMember(original, name, color, hire, active, message) {
+async function saveMember(original, name, color, hire, active, days, message) {
   let ok = false;
   await run(async () => {
     members = await rpc("vacation_admin_save_member", {
@@ -140,6 +245,7 @@ async function saveMember(original, name, color, hire, active, message) {
       p_color: color,
       p_hire: hire,
       p_active: active,
+      p_days: days,
     });
     render();
     setStatus(message, "success");
@@ -173,6 +279,13 @@ async function run(task, silent = false) {
 }
 
 function render() {
+  const company = companyMode();
+  const defaultDays = policy ? policy.maxDays : "";
+  memberTable.classList.toggle("with-days", company);
+  addForm.querySelectorAll(".days-col").forEach((el) => {
+    el.hidden = !company;
+  });
+  addDays.placeholder = `기본 ${defaultDays}일`;
   const active = members.filter((member) => member.active);
   memberBody.innerHTML = members.map((member) => {
     const group = member.active ? active : [];
@@ -190,6 +303,7 @@ function render() {
         <td><input class="text-input name-input" type="text" maxlength="20" value="${escapeHtml(member.name)}" aria-label="이름" /></td>
         <td><input class="color-input" type="color" value="${escapeHtml(member.color)}" aria-label="${escapeHtml(member.name)} 색상" /></td>
         <td><input class="text-input hire-input" type="date" value="${escapeHtml(member.hireDate || "")}" aria-label="${escapeHtml(member.name)} 입사일" /></td>
+        <td class="days-col"><input class="text-input days-input" type="number" min="0" max="60" step="1" inputmode="numeric" value="${member.customDays === null || member.customDays === undefined ? "" : escapeHtml(member.customDays)}" placeholder="기본 ${escapeHtml(defaultDays)}일" aria-label="${escapeHtml(member.name)} 연차 일수" /></td>
         <td>${Number(member.periods) || 0}건</td>
         <td><span class="badge ${member.active ? "badge-on" : "badge-off"}">${member.active ? "재직 중" : "빠짐"}</span></td>
         <td>
@@ -210,20 +324,28 @@ function render() {
     const nameInput = row.querySelector(".name-input");
     const colorInput = row.querySelector(".color-input");
     const hireInput = row.querySelector(".hire-input");
+    const daysInput = row.querySelector(".days-input");
     const saveButton = row.querySelector(".save-row");
+    const savedDays = member.customDays === null || member.customDays === undefined ? null : Number(member.customDays);
     const changed = () => {
       saveButton.disabled = nameInput.value.trim() === member.name
         && colorInput.value.toLowerCase() === member.color.toLowerCase()
-        && hireInput.value === (member.hireDate || "");
+        && hireInput.value === (member.hireDate || "")
+        && parseDays(daysInput.value) === savedDays;
     };
-    [nameInput, colorInput, hireInput].forEach((input) => input.addEventListener("input", changed));
+    [nameInput, colorInput, hireInput, daysInput].forEach((input) => input.addEventListener("input", changed));
 
     saveButton.addEventListener("click", () => {
-      saveMember(original, nameInput.value.trim(), colorInput.value, hireInput.value || null, member.active, `${nameInput.value.trim()}님 정보를 저장했습니다.`);
+      const days = parseDays(daysInput.value);
+      if (days === undefined) {
+        setStatus("연차 일수는 0일부터 60일까지 숫자로 입력해주세요.", "error");
+        return;
+      }
+      saveMember(original, nameInput.value.trim(), colorInput.value, hireInput.value || null, member.active, days, `${nameInput.value.trim()}님 정보를 저장했습니다.`);
     });
     row.querySelector(".toggle-row").addEventListener("click", () => {
       const next = !member.active;
-      saveMember(original, member.name, member.color, member.hireDate || null, next, next ? `${member.name}님을 다시 넣었습니다.` : `${member.name}님을 뺐습니다. 신청 페이지에서 보이지 않습니다.`);
+      saveMember(original, member.name, member.color, member.hireDate || null, next, savedDays, next ? `${member.name}님을 다시 넣었습니다.` : `${member.name}님을 뺐습니다. 신청 페이지에서 보이지 않습니다.`);
     });
     row.querySelectorAll("[data-move]").forEach((button) => {
       button.addEventListener("click", () => move(original, Number(button.dataset.move)));
