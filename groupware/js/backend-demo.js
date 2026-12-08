@@ -5,7 +5,8 @@
 // =====================================================================
 
 const PGLITE_URL = "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.5.17/dist/index.js";
-const STORE_NAME = "groupware-demo-v1";
+// db/*.sql 구조를 바꾸면 끝 숫자를 올립니다. (이전 데모 데이터 대신 새로 만듦)
+const STORE_NAME = "groupware-demo-v2";
 const USER_KEY = "gw_demo_user";
 const SQL_FILES = ["demo-prelude.sql", "schema.sql", "demo.sql", "seed.sql"];
 
