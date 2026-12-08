@@ -8,7 +8,8 @@
 -- 원칙
 --   - 테이블에는 직접 읽고 쓰지 않습니다. 화면은 아래 "화면용 함수"만 부릅니다.
 --   - 함수가 로그인한 사람(auth.uid())과 권한을 먼저 확인합니다.
---   - 규정(연차 기준 등)은 코드가 아니라 companies.settings 값으로 정합니다.
+--   - 규정(연차 일수 등)은 코드가 아니라 companies.settings 값으로 정합니다.
+--   - 기본 대상은 소규모 사업장입니다. 법정 연차 계산은 넣지 않고 관리자가 정한 일수로 운영합니다.
 --   - 모든 신청은 결재 엔진(documents, approval_steps)을 거칩니다.
 --   - 중요한 변경은 audit_logs에 남깁니다.
 -- =====================================================================
@@ -21,7 +22,7 @@
 create table if not exists companies (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 1 and 60),
-  -- 모듈별 설정. 예: {"leave": {"mode": "legal", "yearBasis": "calendar", "allowAdvance": false, "defaultDays": 15}}
+  -- 모듈별 설정. 예: {"leave": {"yearBasis": "calendar", "defaultDays": 12}}
   settings jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
@@ -240,7 +241,7 @@ $$;
 
 
 -- ---------------------------------------------------------------------
--- 연차 계산 (근로기준법 제60조 + 회사 기준)
+-- 연차 계산 (관리자가 정한 일수)
 -- ---------------------------------------------------------------------
 
 create or replace function months_between(p_from date, p_to date) returns int
@@ -251,7 +252,7 @@ as $$
         - case when extract(day from p_to) < extract(day from p_from) then 1 else 0 end)::int;
 $$;
 
--- 입사 후 몇 번째 연차 기간인지 (0 = 첫해)
+-- 입사 후 몇 번째 연차 기간인지 (연차 기간을 입사일 기준으로 할 때)
 create or replace function leave_year_index(p_hire date, p_date date) returns int
 language sql immutable
 as $$
@@ -268,33 +269,28 @@ as $$
   );
 $$;
 
--- 법정 연차 일수: 첫해 최대 11일, 1년 이상 15일, 2년마다 1일 추가, 최대 25일
-create or replace function legal_leave_days(p_index int) returns int
-language sql immutable
-as $$
-  select case when p_index <= 0 then 11 else least(25, 15 + (p_index - 1) / 2) end;
-$$;
-
 -- 회사 연차 기준 (빠진 값은 기본값으로 채움)
+--   yearBasis  : calendar(1. 1.~12. 31.) 또는 hire(입사일부터 1년)
+--   defaultDays: 기본 연차 일수 (사람별로 members.leave_days를 넣으면 그 값)
 create or replace function leave_policy(p_company uuid) returns jsonb
 language sql stable security definer set search_path = public
 as $$
-  select jsonb_build_object('mode', 'legal', 'yearBasis', 'calendar', 'allowAdvance', false, 'defaultDays', 15)
+  select jsonb_build_object('yearBasis', 'calendar', 'defaultDays', 12)
          || coalesce((select settings -> 'leave' from companies where id = p_company), '{}'::jsonb);
 $$;
 
--- 어떤 날짜가 속한 연차 기간. 입사일 이전이면 b_start가 비어 있습니다.
+-- 어떤 날짜가 속한 연차 기간. 입사일 기준인데 입사일 이전이면 b_start가 비어 있습니다.
+drop function if exists leave_bucket(uuid, date, int, date);
 create or replace function leave_bucket(p_company uuid, p_hire date, p_custom int, p_date date,
-  out b_start date, out b_end date, out b_total numeric, out b_first boolean, out b_basis text)
+  out b_start date, out b_end date, out b_total numeric, out b_basis text)
 language plpgsql stable security definer set search_path = public
 as $$
 declare
   pol jsonb := leave_policy(p_company);
-  v_mode text := pol ->> 'mode';
-  v_default int := (pol ->> 'defaultDays')::int;
   i int;
 begin
-  if p_hire is not null and (v_mode = 'legal' or pol ->> 'yearBasis' = 'hire') then
+  b_total := coalesce(p_custom, (pol ->> 'defaultDays')::int);
+  if p_hire is not null and pol ->> 'yearBasis' = 'hire' then
     b_basis := 'hire';
     if p_date < p_hire then
       return;
@@ -302,15 +298,11 @@ begin
     i := leave_year_index(p_hire, p_date);
     b_start := leave_month_mark(p_hire, 12 * i);
     b_end := leave_month_mark(p_hire, 12 * (i + 1)) - 1;
-    b_first := i = 0;
-    b_total := case when v_mode = 'legal' then legal_leave_days(i) else coalesce(p_custom, v_default) end;
     return;
   end if;
   b_basis := 'calendar';
   b_start := make_date(extract(year from p_date)::int, 1, 1);
   b_end := make_date(extract(year from p_date)::int, 12, 31);
-  b_total := case when v_mode = 'company' then coalesce(p_custom, v_default) else v_default end;
-  b_first := false;
 end;
 $$;
 
@@ -328,24 +320,18 @@ create or replace function leave_balance(p_member members) returns jsonb
 language plpgsql stable security definer set search_path = public
 as $$
 declare
-  pol jsonb := leave_policy(p_member.company_id);
   d date := greatest(today(), coalesce(p_member.hire_date, today()));
   b record;
   v_used numeric;
-  v_accrued int;
 begin
   select * into b from leave_bucket(p_member.company_id, p_member.hire_date, p_member.leave_days, d);
   if b.b_start is null then
     return null;
   end if;
   v_used := leave_used(p_member.id, b.b_start, b.b_end);
-  if b.b_first and pol ->> 'mode' = 'legal' and not (pol ->> 'allowAdvance')::boolean then
-    v_accrued := least(11, greatest(0, months_between(p_member.hire_date, today())));
-  end if;
   return jsonb_build_object(
     'start', b.b_start, 'end', b.b_end, 'basis', b.b_basis,
-    'total', b.b_total, 'used', v_used, 'remaining', greatest(0, b.b_total - v_used),
-    'firstYear', b.b_first, 'accrued', v_accrued
+    'total', b.b_total, 'used', v_used, 'remaining', greatest(0, b.b_total - v_used)
   );
 end;
 $$;
@@ -489,11 +475,9 @@ language plpgsql stable security definer set search_path = public
 as $$
 declare
   me members := require_member();
-  pol jsonb := leave_policy(me.company_id);
 begin
   return jsonb_build_object(
     'balance', leave_balance(me),
-    'monthlyAccrual', pol ->> 'mode' = 'legal' and not (pol ->> 'allowAdvance')::boolean,
     'kinds', jsonb_build_array(
       jsonb_build_object('value', 'annual', 'label', '연차', 'deducts', true),
       jsonb_build_object('value', 'half_am', 'label', '오전 반차', 'deducts', true),
@@ -528,13 +512,10 @@ language plpgsql security definer set search_path = public
 as $$
 declare
   me members := require_member();
-  pol jsonb := leave_policy(me.company_id);
   v_dates date[];
   v_days numeric;
   b record;
   v_used numeric;
-  v_before numeric;
-  v_allowed int;
   v_remaining numeric;
   v_doc documents;
   v_title text;
@@ -578,16 +559,6 @@ begin
         to_char(b.b_start, 'YYYY.MM.DD'), to_char(b.b_end, 'YYYY.MM.DD'), b.b_total, v_used, greatest(0, b.b_total - v_used);
     end if;
     v_remaining := greatest(0, b.b_total - v_used - v_days);
-    -- 법정 기준 + 선사용 미허용: 입사 1년 미만은 그날까지 생긴 만큼만 (오늘 이후 일정)
-    if b.b_first and pol ->> 'mode' = 'legal' and not (pol ->> 'allowAdvance')::boolean and v_dates[1] >= today() then
-      v_allowed := least(11, greatest(0, months_between(me.hire_date, v_dates[1])));
-      select coalesce(sum(days), 0) into v_before from leave_requests
-      where member_id = me.id and status in ('pending', 'approved') and leave_deducts(kind)
-        and start_date between b.b_start and v_dates[1];
-      if v_before + v_days > v_allowed then
-        raise exception '입사 1년 미만은 매월 1일씩 연차가 생깁니다. % 기준 생긴 연차는 %일입니다.', to_char(v_dates[1], 'MM.DD'), v_allowed;
-      end if;
-    end if;
   end if;
 
   if p_dry_run then
@@ -860,7 +831,7 @@ begin
 end;
 $$;
 
--- 연차 기준 저장: mode(legal·company), yearBasis(calendar·hire), allowAdvance, defaultDays
+-- 연차 기준 저장: yearBasis(calendar·hire), defaultDays
 create or replace function admin_save_leave_policy(p_policy jsonb) returns jsonb
 language plpgsql security definer set search_path = public
 as $$
@@ -868,9 +839,6 @@ declare
   me members := require_member(array['owner', 'admin']);
   v jsonb;
 begin
-  if p_policy ->> 'mode' not in ('legal', 'company') then
-    raise exception '연차 계산 방식이 올바르지 않습니다.';
-  end if;
   if p_policy ->> 'yearBasis' not in ('calendar', 'hire') then
     raise exception '연차 기간 기준이 올바르지 않습니다.';
   end if;
@@ -878,9 +846,7 @@ begin
      or (p_policy ->> 'defaultDays')::numeric <> trunc((p_policy ->> 'defaultDays')::numeric) then
     raise exception '기본 연차 일수는 0일부터 60일까지 정할 수 있습니다.';
   end if;
-  v := jsonb_build_object('mode', p_policy ->> 'mode', 'yearBasis', p_policy ->> 'yearBasis',
-                          'allowAdvance', coalesce((p_policy ->> 'allowAdvance')::boolean, false),
-                          'defaultDays', (p_policy ->> 'defaultDays')::int);
+  v := jsonb_build_object('yearBasis', p_policy ->> 'yearBasis', 'defaultDays', (p_policy ->> 'defaultDays')::int);
   update companies set settings = jsonb_set(settings, '{leave}', v) where id = me.company_id;
   perform log_action(me.company_id, me.id, 'policy.leave', me.company_id::text, v);
   return admin_overview();
@@ -1066,7 +1032,7 @@ begin
     raise exception '이미 회사에 등록된 계정입니다.';
   end if;
   insert into companies (name, settings)
-  values (btrim(p_company), jsonb_build_object('leave', jsonb_build_object('mode', 'legal', 'yearBasis', 'calendar', 'allowAdvance', false, 'defaultDays', 15)))
+  values (btrim(p_company), jsonb_build_object('leave', jsonb_build_object('yearBasis', 'calendar', 'defaultDays', 12)))
   returning id into v_company;
   insert into members (company_id, user_id, name, email, role, sort_order)
   values (v_company, p_user, btrim(p_name), lower(btrim(p_email)), 'owner', 1)

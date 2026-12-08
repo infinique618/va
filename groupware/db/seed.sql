@@ -5,7 +5,7 @@
 
 insert into companies (id, name, settings) values
 ('11111111-1111-4111-8111-111111111111', '데모 회사',
- '{"leave": {"mode": "legal", "yearBasis": "calendar", "allowAdvance": false, "defaultDays": 15}}');
+ '{"leave": {"yearBasis": "calendar", "defaultDays": 12}}');
 
 insert into departments (id, company_id, name, sort_order) values
 ('dddddddd-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '경영지원팀', 1),
@@ -59,7 +59,7 @@ begin
     (select min(d)::date from generate_series(today() + 5, today() + 15, interval '1 day') d where is_business_day(c, d::date)),
     0.5, array['bbbbbbbb-0000-4000-8000-000000000003']::uuid[], '병원 진료');
 
-  -- 한예린(입사 6개월): 연차 1일 → 정도윤 → 이서연 2단계 결재 대기
+  -- 한예린: 연차 1일 → 정도윤 → 이서연 2단계 결재 대기
   perform set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000006"}', false);
   perform leave_request('annual', today() + 8, 1,
     array['bbbbbbbb-0000-4000-8000-000000000005', 'bbbbbbbb-0000-4000-8000-000000000002']::uuid[], null);
