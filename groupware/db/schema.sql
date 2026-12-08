@@ -886,8 +886,9 @@ begin
 end;
 $$;
 
+-- 구성원 정보 수정. 재직 상태(p_active)는 여기서 바꾸지 않고 admin_set_member_active로만 바꿉니다.
 create or replace function admin_save_member(p_id uuid, p_name text, p_email text, p_department uuid, p_position text,
-  p_role text, p_hire date, p_leave_days int, p_active boolean) returns jsonb
+  p_role text, p_hire date, p_leave_days int, p_active boolean default null) returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
@@ -907,10 +908,10 @@ begin
   if me.role <> 'owner' and (t.role in ('owner', 'admin') or p_role in ('owner', 'admin')) then
     raise exception '관리자 권한은 최고 관리자만 바꿀 수 있습니다.';
   end if;
-  if t.id = me.id and (p_role <> t.role or not p_active) then
-    raise exception '본인의 권한이나 재직 상태는 바꿀 수 없습니다.';
+  if t.id = me.id and p_role <> t.role then
+    raise exception '본인의 권한은 바꿀 수 없습니다.';
   end if;
-  if t.role = 'owner' and (p_role <> 'owner' or not p_active)
+  if t.role = 'owner' and p_role <> 'owner'
      and (select count(*) from members where company_id = me.company_id and role = 'owner' and active) <= 1 then
     raise exception '최고 관리자는 한 명 이상 있어야 합니다.';
   end if;
@@ -921,12 +922,64 @@ begin
     raise exception '연차 일수는 0일부터 60일까지 정할 수 있습니다.';
   end if;
   update members set name = btrim(p_name), email = nullif(lower(btrim(coalesce(p_email, ''))), ''), department_id = p_department,
-         position = nullif(btrim(coalesce(p_position, '')), ''), role = p_role, hire_date = p_hire, leave_days = p_leave_days,
-         active = coalesce(p_active, active)
+         position = nullif(btrim(coalesce(p_position, '')), ''), role = p_role, hire_date = p_hire, leave_days = p_leave_days
   where id = t.id;
   perform log_action(me.company_id, me.id, 'member.update', t.id::text,
-    jsonb_build_object('name', btrim(p_name), 'role', p_role, 'active', p_active,
+    jsonb_build_object('name', btrim(p_name), 'role', p_role,
                        'hireChanged', t.hire_date is distinct from p_hire, 'leaveDaysChanged', t.leave_days is distinct from p_leave_days));
+  return admin_overview();
+end;
+$$;
+
+-- 퇴사·재직 처리에 앞서 보여 줄 정보 (화면에서 한 번 더 확인할 때 씀)
+create or replace function admin_member_status_info(p_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = public
+as $$
+declare
+  me members := require_member(array['owner', 'admin']);
+  t members;
+begin
+  select * into t from members where id = p_id and company_id = me.company_id;
+  if not found then
+    raise exception '구성원을 찾을 수 없습니다.';
+  end if;
+  return jsonb_build_object(
+    'name', t.name, 'active', t.active,
+    'waitingApprovals', (select count(*) from documents d join approval_steps s on s.document_id = d.id and s.step_no = d.current_step
+                         where d.status = 'pending' and s.approver_id = t.id),
+    'ownPending', (select count(*) from documents where author_id = t.id and status = 'pending')
+  );
+end;
+$$;
+
+-- 퇴사 처리(p_active = false)와 재직 복귀(true). 기록은 지우지 않습니다.
+create or replace function admin_set_member_active(p_id uuid, p_active boolean) returns jsonb
+language plpgsql security definer set search_path = public
+as $$
+declare
+  me members := require_member(array['owner', 'admin']);
+  t members;
+begin
+  select * into t from members where id = p_id and company_id = me.company_id for update;
+  if not found then
+    raise exception '구성원을 찾을 수 없습니다.';
+  end if;
+  if p_active is null or t.active = p_active then
+    raise exception '이미 %인 구성원입니다.', case when t.active then '재직 중' else '퇴사' end;
+  end if;
+  if t.id = me.id then
+    raise exception '본인의 재직 상태는 바꿀 수 없습니다.';
+  end if;
+  if me.role <> 'owner' and t.role in ('owner', 'admin') then
+    raise exception '관리자의 재직 상태는 최고 관리자만 바꿀 수 있습니다.';
+  end if;
+  if t.role = 'owner' and not p_active
+     and (select count(*) from members where company_id = me.company_id and role = 'owner' and active) <= 1 then
+    raise exception '최고 관리자는 한 명 이상 있어야 합니다.';
+  end if;
+  update members set active = p_active where id = t.id;
+  perform log_action(me.company_id, me.id, case when p_active then 'member.rejoin' else 'member.resign' end, t.id::text,
+                     jsonb_build_object('name', t.name));
   return admin_overview();
 end;
 $$;
@@ -1083,6 +1136,7 @@ grant execute on function
   admin_overview(), admin_save_company(text), admin_save_leave_policy(jsonb),
   admin_add_member(text, text, uuid, text, text, date, int),
   admin_save_member(uuid, text, text, uuid, text, text, date, int, boolean),
+  admin_member_status_info(uuid), admin_set_member_active(uuid, boolean),
   admin_save_department(uuid, text), admin_delete_department(uuid),
   admin_save_holiday(date, text), admin_delete_holiday(date),
   admin_login_target(uuid)
